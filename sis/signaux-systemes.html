@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCM — Signaux et Systèmes</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#e7e3dc;
+    --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;
+    --green:#e6f2ea;--green-ink:#2f6b45;--grey:#efede9;--grey-ink:#5f5b55}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 40px}
+  h1{font-size:22px;margin:0 0 4px;display:inline-block;background:var(--red);padding:2px 8px;border-radius:4px}
+  .sub{color:var(--muted);font-size:14px;margin:6px 0 20px}
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+  .bar>div{height:100%;background:var(--green-ink);transition:width .4s}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;font-size:14px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--yellow);color:var(--yellow-ink);margin-bottom:8px}
+  .kind{font-size:12px;padding:1px 8px;border-radius:10px;margin-left:4px}
+  .kind.ex{background:var(--red);color:var(--red-ink);font-weight:700}
+  .kind.cu{background:var(--grey);color:var(--grey-ink)}
+  .q{font-weight:600;margin:0 0 10px}
+  .hint{font-size:13px;color:var(--muted);font-style:italic;margin:-6px 0 10px}
+  label.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin:6px 0;cursor:pointer}
+  label.opt:hover{background:#faf8f4}
+  label.opt input{margin-top:4px}
+  label.opt.good{background:var(--green);border-color:#bcdcc7}
+  label.opt.bad{background:var(--red);border-color:#efc4c4}
+  input[type=text]{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+  .order{padding:0;margin:0}
+  .order li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;margin:6px 0;list-style:none;background:#fff}
+  .order button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:4px;cursor:pointer;padding:0 7px}
+  .order span{flex:1}
+  .fb{margin-top:12px;padding:10px 12px;border-radius:6px;font-size:15px}
+  .fb.ok{background:var(--green);color:var(--green-ink)}
+  .fb.ko{background:var(--red);color:var(--red-ink)}
+  .fb .ref{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+  .btn{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:10px 18px;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .center{text-align:center}
+  .score{font-size:40px;font-weight:700;margin:6px 0}
+  .notions{margin-top:26px}
+  .notions h2{font-size:16px;background:var(--orange);display:inline-block;padding:1px 8px;border-radius:4px}
+  .nrow{display:grid;grid-template-columns:1fr 120px 38px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+  .nrow .bar{height:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Signaux et Systèmes</h1>
+  <div class="sub">SIS — sessions de 5 questions. 5/5 pour passer à la suite ; les erreurs reviennent.</div>
+  <div class="head"><span id="prog-txt"></span><button class="btn light" id="reset" style="padding:3px 10px;font-size:13px">Recommencer</button></div>
+  <div class="bar"><div id="prog"></div></div>
+  <div id="app"></div>
+  <div class="notions" id="notions"></div>
+</div>
+<script>
+const QUIZ_ID = "sis-signaux-systemes";
+// n: notion, t: single|multi|short|order, x: 1 examen / 0 culture, q: question, o: options, a: bonnes réponses (indices, ou textes pour short), e: explication, r: section à revoir
+const Q = [
+{n:"Chaîne numérique",t:"single",x:1,q:"Le filtre anti-repliement est…",o:["un passe-bas numérique placé après l'ADC","un passe-bas analogique placé avant l'ADC","un passe-haut analogique placé avant l'ADC","un passe-bas analogique placé après le DAC"],a:[1],e:"Il doit supprimer les fréquences > F<sub>s</sub>/2 avant l'échantillonnage : une fois échantillonné, le repliement est irréversible, donc le filtre est forcément analogique. Le passe-bas après le DAC est le filtre de reconstruction.",r:"1. Éléments de la chaîne"},
+{n:"Chaîne numérique",t:"short",x:1,q:"Un morceau de piano est échantillonné à F<sub>s</sub> = 8 kHz. Quelle est la fréquence maximale (en kHz) du signal après échantillonnage ?",a:["4","4khz","4000","4000hz"],e:"f<sub>max</sub> = F<sub>s</sub>/2 = 4 kHz : c'est aussi la coupure du filtre anti-repliement (DS 2025).",r:"1. Éléments de la chaîne"},
+{n:"Chaîne numérique",t:"multi",x:1,q:"Lecture de spectrogrammes : quelles associations sont correctes ?",o:["Trait oblique → chirp (fréquence qui varie)","Traits à f<sub>0</sub>, 3f<sub>0</sub>, 5f<sub>0</sub> → signal carré","Couleur sur tout le plan → sinusoïde pure","Bande verticale → discontinuité (passage brusque à 0)"],a:[0,1,3],e:"Une sinusoïde pure donne un seul trait horizontal ; la couleur partout correspond au bruit (large bande).",r:"1. Représentations d'un signal"},
+{n:"Chaîne numérique",t:"order",x:0,q:"Remets dans l'ordre les éléments d'une chaîne de traitement d'un signal audio.",o:["Filtre anti-repliement","Échantillonnage","Quantification","Traitement numérique","DAC","Filtre de reconstruction"],e:"Anti-repliement avant l'ADC, ADC = échantillonnage puis quantification, puis traitement, DAC et lissage par le filtre de reconstruction.",r:"1. Éléments de la chaîne"},
+{n:"Énergie et corrélation",t:"short",x:1,q:"Un header ne prend que les valeurs +1 et −1 sur 8 échantillons. Quelle est son énergie ?",a:["8"],e:"E = Σ x[n]² et chaque échantillon au carré vaut 1 → E = 8, sans connaître le header (DS 2023).",r:"2. Caractéristiques temporelles"},
+{n:"Énergie et corrélation",t:"single",x:1,q:"Un signal discret de durée finie a une énergie E = 16. Que vaut sa puissance moyenne calculée sur ℤ ?",o:["0","16","E divisée par le nombre d'échantillons non nuls","Infinie"],a:[0],e:"Énergie finie divisée par une durée infinie → P = 0. E / N<sub>support</sub> est la puissance restreinte au support, une autre grandeur (DS 2024).",r:"2. Caractéristiques temporelles"},
+{n:"Énergie et corrélation",t:"multi",x:1,q:"Pour un signal réel à énergie finie, quelles propriétés de l'autocorrélation R<sub>xx</sub>[k] sont vraies ?",o:["Elle est maximale en k = 0","R<sub>xx</sub>[0] = E<sub>x</sub>","Elle est réelle et impaire","Elle est forcément périodique"],a:[0,1],e:"Rien ne ressemble plus au signal que lui-même → max en 0, valeur Σ x[n]² = E. Pour x réel elle est paire ; elle n'est périodique que si x l'est.",r:"2. Autocorrélation"},
+{n:"Énergie et corrélation",t:"short",x:1,q:"Avec R<sub>AB</sub>[k] = Σ A[n]·B[n−k], le pic de valeur E<sub>A</sub> est en k = −6. À quel indice commence A dans B ?",a:["6","+6"],e:"Pic en k<sub>0</sub> → A[n] ≈ B[n−k<sub>0</sub>] → A se trouve à l'indice −k<sub>0</sub> = 6 dans B (DS 2024).",r:"2. Intercorrélation"},
+{n:"Énergie et corrélation",t:"single",x:1,q:"On reçoit B + N (N : bruit). L'intercorrélation de A avec le signal reçu vaut :",o:["R<sub>AB</sub> + R<sub>AN</sub>","R<sub>AB</sub> · R<sub>AN</sub>","R<sub>AB</sub> − R<sub>AN</sub>","R<sub>AB</sub>, le bruit n'a aucun effet"],a:[0],e:"L'intercorrélation est linéaire : R<sub>A(x1+x2)</sub> = R<sub>Ax1</sub> + R<sub>Ax2</sub>. Si R<sub>AN</sub> est grand, le pic peut baisser ou se déplacer.",r:"2. Intercorrélation"},
+{n:"Énergie et corrélation",t:"order",x:1,q:"Remets dans l'ordre la démonstration du filtre adapté h[n] = x[L−n].",o:["y[n] = Σ<sub>k</sub> x[n−k] h[k]","Remplacer h[k] par x[L−k]","Poser u = n − k","Obtenir Σ<sub>u</sub> x[u] x[u−(n−L)] = R<sub>xx</sub>[n−L]","Conclure : sortie maximale en n = L, valeur E<sub>x</sub>"],e:"Convoluer avec le signal retourné revient à corréler : la sortie est l'autocorrélation décalée de L, maximale en n = L.",r:"2. Lien avec la convolution"},
+{n:"Fourier et échantillonnage",t:"multi",x:1,q:"Pour un signal carré ±1 de rapport cyclique ½, quelles affirmations sont vraies ?",o:["Il ne contient que des harmoniques impairs","Les amplitudes des harmoniques décroissent en 1/k","Sa valeur moyenne est nulle","Il a une raie à 2f<sub>0</sub>"],a:[0,1,2],e:"Amplitudes 4/(kπ) pour k impair seulement ; X<sub>0</sub> = moyenne = 0. Sur un spectrogramme : traits à f<sub>0</sub>, 3f<sub>0</sub>, 5f<sub>0</sub>.",r:"3. Série de Fourier (signaux périodiques)"},
+{n:"Fourier et échantillonnage",t:"multi",x:1,q:"Quelles propriétés de la transformée de Fourier sont correctes ?",o:["x * h ↔ X · H","x · y ↔ X * Y","x(t) * δ(t − t<sub>0</sub>) = x(t<sub>0</sub>)","Un décalage temporel modifie le module du spectre"],a:[0,1],e:"Convoluer avec δ(t − t<sub>0</sub>) recopie le signal : x(t − t<sub>0</sub>). Un décalage ne change que la phase.",r:"4. Propriété 1 : convolution ↔ multiplication"},
+{n:"Fourier et échantillonnage",t:"single",x:1,q:"Quel est le spectre de m(t) = s(t)·cos(2πf<sub>0</sub>t) ?",o:["Le spectre de s recopié autour de +f<sub>0</sub> et −f<sub>0</sub>, avec un facteur ½","Le spectre de s décalé de +f<sub>0</sub> seulement","Le spectre de s multiplié par f<sub>0</sub>","Le spectre de s convolué par un sinus cardinal"],a:[0],e:"Le cos vaut ½[δ(f−f<sub>0</sub>) + δ(f+f<sub>0</sub>)] ; multiplier en temps = convoluer en fréquence, et convoluer par un Dirac recopie.",r:"4. Modulation d'amplitude"},
+{n:"Fourier et échantillonnage",t:"short",x:1,q:"Un signal a une fréquence maximale f<sub>M</sub> = 3 kHz. f<sub>s</sub> doit être strictement supérieure à combien de kHz pour éviter le repliement ?",a:["6","6khz","6000","6000hz"],e:"Shannon : f<sub>s</sub> > 2f<sub>M</sub>. Sinon les copies du spectre, répétées tous les f<sub>s</sub>, se chevauchent.",r:"4. Échantillonnage → périodisation du spectre"},
+{n:"Fourier et échantillonnage",t:"single",x:1,q:"Une note de synthétiseur dure moins longtemps (D plus petit). Son pic dans le spectre devient…",o:["plus large","plus étroit","identique","deux fois plus haut"],a:[0],e:"Note = sinusoïde × porte → spectre convolué par un sinc de largeur ~2/D : signal court → spectre large.",r:"4. Signal tronqué"},
+{n:"DtFT et DFT",t:"short",x:1,q:"Une coupure à 250 Hz avec f<sub>s</sub> = 2 kHz correspond à quelle pulsation normalisée ω (en multiple de π) ?",a:["0.25π","0.25pi","0.25","π/4","pi/4"],e:"ω = 2π f / f<sub>s</sub> = 2π × 250 / 2000 = 0,25π. Rappel : ω = π correspond à f<sub>s</sub>/2 (DS 2023).",r:"5. DtFT (TF en temps discret)"},
+{n:"DtFT et DFT",t:"single",x:1,q:"h<sub>1</sub>[n] est un passe-bas et h<sub>2</sub>[n] = (−1)<sup>n</sup> h<sub>1</sub>[n]. Que peut-on dire de S<sub>2</sub> ?",o:["Passe-haut : spectre de S<sub>1</sub> décalé de π, pôles et zéros tournés de π","Passe-bas identique à S<sub>1</sub>","Passe-bande centré en π/2","Instable, car (−1)<sup>n</sup> ne tend pas vers 0"],a:[0],e:"(−1)<sup>n</sup> = e<sup>jπn</sup> → H<sub>2</sub>(e<sup>jω</sup>) = H<sub>1</sub>(e<sup>j(ω−π)</sup>) et H<sub>2</sub>(z) = H<sub>1</sub>(−z) : même distance des pôles à l'origine, donc même stabilité (DS 2025).",r:"5. Propriétés de la DtFT"},
+{n:"DtFT et DFT",t:"short",x:1,q:"On calcule une DFT sur N = 4000 points d'un signal échantillonné à f<sub>s</sub> = 8000 Hz. Quelle est la résolution Δf en Hz ?",a:["2","2hz"],e:"Δf = f<sub>s</sub> / N = 8000 / 4000 = 2 Hz.",r:"5. DFT (TF discrète)"},
+{n:"DtFT et DFT",t:"multi",x:1,q:"Quelles affirmations sur la DFT sont vraies ?",o:["fft de Matlab ne divise pas par N","L'indice k correspond à la fréquence f = k·f<sub>s</sub>/N","Le zero-padding améliore la résolution réelle","fftshift centre le spectre sur [−f<sub>s</sub>/2 ; f<sub>s</sub>/2]"],a:[0,1,3],e:"Le zero-padding interpole la même DtFT (plus de points) sans apporter d'information : la résolution réelle dépend du nombre d'échantillons réels.",r:"5. DFT (TF discrète)"},
+{n:"Convolution et SLTI",t:"short",x:1,q:"x[n] a 4 échantillons non nuls et h[n] en a 3. Combien d'échantillons a y = x * h ?",a:["6"],e:"Longueur L + M − 1 = 4 + 3 − 1 = 6.",r:"6. Réponse à un signal quelconque : convolution"},
+{n:"Convolution et SLTI",t:"single",x:1,q:"On met en série h<sub>1</sub>[n] = Δ[n] + Δ[n−1] et h<sub>2</sub>[n] = Δ[n] − Δ[n−1]. Réponse impulsionnelle équivalente ?",o:["Δ[n] − Δ[n−2]","2Δ[n]","Δ[n] + Δ[n−2]","Δ[n−1]"],a:[0],e:"Série → h<sub>1</sub> * h<sub>2</sub>, soit (1 + z<sup>−1</sup>)(1 − z<sup>−1</sup>) = 1 − z<sup>−2</sup>. En parallèle on aurait additionné : 2Δ[n] (DS 2023).",r:"6. Propriétés des SLTI"},
+{n:"Convolution et SLTI",t:"short",x:1,q:"h[n] = Δ[n] + Δ[n−1]. Que vaut la réponse indicielle i[n] pour n ≥ 1 ?",a:["2"],e:"i[n] = Σ<sub>k=0..n</sub> h[k] = 1 + 1 = 2 dès n = 1 (et i[0] = 1).",r:"6. Réponse indicielle"},
+{n:"Convolution et SLTI",t:"multi",x:1,q:"Soit h[n] = (−9/8)<sup>n</sup> u[n]. Quelles affirmations sont vraies ?",o:["Le système est causal","Le système est stable","Le système est IIR","Sa réponse fréquentielle H(e<sup>jω</sup>) existe"],a:[0,2],e:"h nulle pour n &lt; 0 → causal ; h infinie → IIR ; |−9/8| &gt; 1 → Σ|h| diverge → instable, donc H(e<sup>jω</sup>) n'existe pas (DS 2025).",r:"6. Propriétés des SLTI"},
+{n:"Réponse fréquentielle",t:"short",x:1,q:"y[n] = x[n] − 0,9 y[n−1]. Que vaut |H(e<sup>jω</sup>)| en ω = π ?",a:["10"],e:"H = 1/(1 + 0,9 e<sup>−jω</sup>) ; en ω = π, e<sup>−jπ</sup> = −1 → 1/(1 − 0,9) = 10. En ω = 0 : 1/1,9 ≈ 0,53 → passe-haut (DS 2024).",r:"7. 1er et 2nd ordre en TD"},
+{n:"Réponse fréquentielle",t:"short",x:1,q:"À −3 dB, le gain |H| vaut H<sub>max</sub> multiplié par combien ?",a:["1/√2","0.707","0.71","0.7071","√2/2","1/sqrt(2)","sqrt(2)/2"],e:"20 log<sub>10</sub>(1/√2) ≈ −3 dB : la puissance est divisée par 2. La fréquence de coupure est là où le gain atteint ce niveau.",r:"7. Gain et phase"},
+{n:"Réponse fréquentielle",t:"single",x:1,q:"La phase d'un filtre moyenneur vaut −ω(N−1)/2 (aux sauts près). Qu'est-ce que cela implique ?",o:["Le filtre introduit un simple retard sans déformer le signal","Le filtre déforme le signal","Le filtre est instable","Le gain est constant à toutes les fréquences"],a:[0],e:"Phase linéaire → toutes les fréquences sont retardées du même nombre d'échantillons : pas de distorsion. Seuls les FIR peuvent l'avoir (DS 2025).",r:"7. Gain et phase"},
+{n:"Transformée en Z",t:"single",x:1,q:"Fonction de transfert du moyenneur h[n] = (1/8)(Δ[n] + Δ[n−1] + … + Δ[n−7]) ?",o:["(1/8)(1 − z<sup>−8</sup>)/(1 − z<sup>−1</sup>)","(1/8)(1 − z<sup>−7</sup>)/(1 − z<sup>−1</sup>)","8(1 − z<sup>−8</sup>)/(1 − z<sup>−1</sup>)","(1/8)/(1 − z<sup>−1</sup>)"],a:[0],e:"Somme géométrique de 8 termes de raison z<sup>−1</sup> : (1 − z<sup>−8</sup>)/(1 − z<sup>−1</sup>), puis × 1/8 (DS 2025).",r:"8. Propriétés et paires"},
+{n:"Transformée en Z",t:"single",x:1,q:"Le schéma bloc donne y[n] = x[n] − 0,9 y[n−1]. Quelle est H(z) ?",o:["1/(1 + 0,9 z<sup>−1</sup>)","1/(1 − 0,9 z<sup>−1</sup>)","1 + 0,9 z<sup>−1</sup>","z<sup>−1</sup>/(1 + 0,9 z<sup>−1</sup>)"],a:[0],e:"TZ : Y = X − 0,9 z<sup>−1</sup> Y → Y(1 + 0,9 z<sup>−1</sup>) = X. Pôle en −0,9, zéro en 0 (DS 2024).",r:"8. Fonction de transfert"},
+{n:"Transformée en Z",t:"multi",x:1,q:"Quelles affirmations sur les pôles, les zéros et la stabilité sont vraies ?",o:["Un SLTI causal est stable si et seulement si tous ses pôles vérifient |p| &lt; 1","Un filtre FIR est toujours stable","Un zéro hors du cercle unité rend le système instable","Un pôle et un zéro au même endroit se compensent"],a:[0,1,3],e:"Seuls les pôles décident de la stabilité. Un FIR a tous ses pôles en 0. Ex : moyenneur, le zéro en 1 compense le pôle en 1.",r:"8. Pôles, zéros, causalité, stabilité"},
+{n:"Transformée en Z",t:"single",x:1,q:"H(z) = 1 + z<sup>−1</sup> a un zéro en −1 et un pôle en 0. Quel type de filtre ?",o:["Passe-bas","Passe-haut","Passe-bande","Coupe-bande"],a:[0],e:"ω = π correspond à z = −1 : le zéro y annule le gain. En ω = 0 (z = 1), distance 2 → |H| = 2|cos(ω/2)| : passe-bas (DS 2023).",r:"8. Évaluation géométrique de la réponse fréquentielle"}
+];
+
+const store={get(){try{return JSON.parse(localStorage.getItem(QUIZ_ID))}catch(e){return null}},set(v){try{localStorage.setItem(QUIZ_ID,JSON.stringify(v))}catch(e){}}};
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+Q.forEach((q,i)=>q.id=i+1);
+function fresh(){
+  const ex=shuffle(Q.filter(q=>q.x).map(q=>q.id)), cu=shuffle(Q.filter(q=>!q.x).map(q=>q.id));
+  const order=[]; let k=0; while(ex.length||cu.length){ if(ex.length&&(k%4!==3||!cu.length)) order.push(ex.shift()); else order.push(cu.shift()); k++ }
+  return {queue:order,failed:[],mastered:[],session:null,n:Q.length};
+}
+let S=store.get(); if(!S||S.n!==Q.length) S=fresh();
+const byId=id=>Q.find(q=>q.id===id);
+const app=document.getElementById("app");
+function nextSession(){
+  const ids=S.failed.slice(0,5); while(ids.length<5&&S.queue.length) ids.push(S.queue.shift());
+  S.failed=S.failed.filter(id=>!ids.includes(id)); S.session=shuffle(ids); store.set(S);
+}
+function render(){
+  updateProgress();
+  if(S.mastered.length===Q.length) return renderDone();
+  if(!S.session||!S.session.length) nextSession();
+  app.innerHTML="";
+  S.session.forEach((id,i)=>app.appendChild(renderQ(byId(id),i)));
+  const b=document.createElement("div"); b.className="center"; b.innerHTML='<button class="btn" id="check">Corriger</button>';
+  app.appendChild(b); document.getElementById("check").onclick=correct;
+}
+function renderQ(q,i){
+  const c=document.createElement("div"); c.className="card"; c.dataset.id=q.id;
+  let h=`<span class="tag">${q.n}</span><span class="kind ${q.x?'ex':'cu'}">${q.x?'examen':'culture'}</span><p class="q">${i+1}. ${q.q}</p>`;
+  if(q.t==="multi") h+='<p class="hint">Plusieurs réponses possibles</p>';
+  if(q.t==="single"||q.t==="multi"){const ty=q.t==="single"?"radio":"checkbox"; q.o.forEach((o,k)=>{h+=`<label class="opt"><input type="${ty}" name="q${q.id}" value="${k}"><span>${o}</span></label>`})}
+  else if(q.t==="short") h+=`<input type="text" name="q${q.id}" placeholder="Ta réponse">`;
+  else if(q.t==="order"){const it=shuffle(q.o.map((o,k)=>({o,k}))); h+='<ul class="order">'+it.map(x=>`<li data-k="${x.k}"><span>${x.o}</span><button type="button" data-d="-1">↑</button><button type="button" data-d="1">↓</button></li>`).join("")+'</ul>'}
+  c.innerHTML=h;
+  c.querySelectorAll(".order button").forEach(btn=>btn.onclick=()=>{const li=btn.parentElement,d=+btn.dataset.d;
+    if(d<0&&li.previousElementSibling) li.parentElement.insertBefore(li,li.previousElementSibling);
+    if(d>0&&li.nextElementSibling) li.parentElement.insertBefore(li.nextElementSibling,li)});
+  return c;
+}
+const norm=s=>String(s).trim().toLowerCase().replace(/\s+/g,"").replace(",",".");
+function isRight(q,card){
+  if(q.t==="single"||q.t==="multi"){const sel=[...card.querySelectorAll("input:checked")].map(x=>+x.value).sort(); return JSON.stringify(sel)===JSON.stringify(q.a.slice().sort())}
+  if(q.t==="short"){const v=norm(card.querySelector("input").value); return q.a.some(a=>norm(a)===v)}
+  if(q.t==="order") return [...card.querySelectorAll("li")].map(li=>+li.dataset.k).every((k,i)=>k===i);
+}
+function correct(){
+  let ok=0;
+  S.session.forEach(id=>{
+    const q=byId(id),card=app.querySelector(`[data-id="${id}"]`),good=isRight(q,card);
+    if(good){ok++; if(!S.mastered.includes(id)) S.mastered.push(id)} else if(!S.failed.includes(id)) S.failed.push(id);
+    card.querySelectorAll("input,button").forEach(x=>x.disabled=true);
+    if(q.t==="single"||q.t==="multi") card.querySelectorAll("label.opt").forEach((l,k)=>{if(q.a.includes(k)) l.classList.add("good"); else if(l.querySelector("input").checked) l.classList.add("bad")});
+    const fb=document.createElement("div"); fb.className="fb "+(good?"ok":"ko");
+    fb.innerHTML=(good?"Juste. ":"Faux. ")+(q.t==="short"&&!good?`Réponse : <b>${q.a[0]}</b>. `:"")+(q.t==="order"&&!good?`Ordre : ${q.o.join(" → ")}. `:"")+q.e+`<span class="ref">À revoir : ${q.r}</span>`;
+    card.appendChild(fb);
+  });
+  const total=S.session.length; S.session=null; store.set(S);
+  const res=document.createElement("div"); res.className="card center";
+  res.innerHTML=`<div class="score">${ok}/${total}</div><p>${ok===total?"Parfait, session suivante débloquée.":"Les questions ratées reviennent dans la prochaine session."}</p><button class="btn" id="next">${ok===total?"Session suivante":"Réessayer"}</button>`;
+  document.getElementById("check").parentElement.replaceWith(res);
+  document.getElementById("next").onclick=()=>{render(); window.scrollTo({top:0,behavior:"smooth"})};
+  updateProgress(); res.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function updateProgress(){
+  const m=S.mastered.length;
+  document.getElementById("prog").style.width=(100*m/Q.length)+"%";
+  document.getElementById("prog-txt").textContent=`${m} / ${Q.length} questions maîtrisées`;
+  const ns=[...new Set(Q.map(q=>q.n))];
+  document.getElementById("notions").innerHTML='<h2>Maîtrise par notion</h2>'+ns.map(n=>{const qs=Q.filter(q=>q.n===n),k=qs.filter(q=>S.mastered.includes(q.id)).length,p=Math.round(100*k/qs.length);
+    return `<div class="nrow"><span>${n}</span><div class="bar"><div style="width:${p}%"></div></div><span>${p}%</span></div>`}).join("");
+}
+function renderDone(){
+  app.innerHTML='<div class="card center"><div class="score">100 %</div><p>Toutes les questions du chapitre sont maîtrisées.</p><button class="btn" id="again">Tout refaire</button></div>';
+  document.getElementById("again").onclick=()=>{S=fresh();store.set(S);render()};
+}
+const rb=document.getElementById("reset");
+rb.onclick=()=>{if(rb.dataset.armed){S=fresh();store.set(S);render();rb.textContent="Recommencer";delete rb.dataset.armed}
+  else{rb.dataset.armed=1;rb.textContent="Confirmer ?";setTimeout(()=>{rb.textContent="Recommencer";delete rb.dataset.armed},3000)}};
+render();
+</script>
+</body>
+</html>
