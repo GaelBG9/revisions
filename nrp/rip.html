@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QCM — Distance vector et RIP</title>
+<title>QCM — Distance Vector et RIP</title>
 <style>
   :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#e7e3dc;
     --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;
@@ -49,7 +49,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Distance vector et RIP</h1>
+  <h1>Distance Vector et RIP</h1>
   <div class="sub">NRP — sessions de 5 questions. 5/5 pour passer à la suite ; les erreurs reviennent.</div>
   <div class="head"><span id="prog-txt"></span><button class="btn light" id="reset" style="padding:3px 10px;font-size:13px">Recommencer</button></div>
   <div class="bar"><div id="prog"></div></div>
@@ -61,31 +61,31 @@ const QUIZ_ID = "nrp-rip";
 // n: notion, t: single|multi|short|order, x: 1 examen / 0 culture, q: question, o: options, a: bonnes réponses (indices, ou textes pour short), e: explication, r: section à revoir
 const Q = [
  {
-  "n": "Routage dans Internet",
+  "n": "Intra / interdomaine",
   "t": "single",
   "x": 1,
-  "q": "Quelle famille de protocoles cherche la route « meilleure techniquement » à l'intérieur d'un AS ?",
+  "q": "Quel type de routage cherche la route « meilleure techniquement » et récupère vite des pannes ?",
   "o": [
-   "EGP",
-   "IGP",
-   "Path vector",
-   "Flooding"
+   "Interdomaine (EGP)",
+   "Intradomaine (IGP)",
+   "Flooding",
+   "Routage statique"
   ],
   "a": [
    1
   ],
-  "e": "IGP = intradomaine : plus court chemin + récupération rapide après panne. EGP (BGP) = interdomaine, route « la moins chère » selon des politiques.",
-  "r": "I. Routage dans Internet"
+  "e": "L'IGP distribue le plus court chemin dans un AS et converge vite. L'EGP applique des politiques et cherche la route la moins chère.",
+  "r": "I. Intradomaine vs interdomaine"
  },
  {
-  "n": "Routage dans Internet",
+  "n": "Intra / interdomaine",
   "t": "multi",
-  "x": 0,
-  "q": "Lesquels sont des caractéristiques du routage interdomaine (EGP) ?",
+  "x": 1,
+  "q": "Lesquelles sont des caractéristiques du routage interdomaine (EGP) ?",
   "o": [
    "Infos agrégées entre domaines",
-   "Politiques d'import / export",
-   "Plus court chemin entre 2 routeurs du domaine",
+   "Import filter, export filter, ranking",
+   "Plus court chemin entre 2 routeurs d'un même domaine",
    "Exemple : BGP"
   ],
   "a": [
@@ -93,8 +93,25 @@ const Q = [
    1,
    3
   ],
-  "e": "L'EGP échange des infos agrégées et applique les politiques de chaque domaine. Le plus court chemin intra-domaine, c'est l'IGP.",
-  "r": "I. Routage dans Internet"
+  "e": "L'EGP échange des infos agrégées selon les politiques de chaque domaine. Le plus court chemin dans le domaine, c'est l'IGP.",
+  "r": "I. Intradomaine vs interdomaine"
+ },
+ {
+  "n": "Intra / interdomaine",
+  "t": "single",
+  "x": 1,
+  "q": "Tous les AS doivent-ils utiliser le même IGP ?",
+  "o": [
+   "Oui, sinon ils ne peuvent pas communiquer",
+   "Non : l'IGP est interne à chaque AS, entre AS on utilise un EGP commun (BGP)",
+   "Oui, RIP est obligatoire",
+   "Non, car il n'y a pas de routage entre AS"
+  ],
+  "a": [
+   1
+  ],
+  "e": "Chaque AS choisit son IGP (RIP, OSPF…). L'interconnexion passe par un EGP commun, BGP.",
+  "r": "I. Intradomaine vs interdomaine"
  },
  {
   "n": "Algorithmes de routage",
@@ -104,7 +121,7 @@ const Q = [
   "o": [
    "Duplication de paquets",
    "Boucles",
-   "Nécessite de connaître la topologie",
+   "Il faut connaître la topologie",
    "Charge réseau élevée"
   ],
   "a": [
@@ -112,25 +129,24 @@ const Q = [
    1,
    3
   ],
-  "e": "Le flooding n'a besoin d'aucune connaissance de la topo (c'est même son avantage, très robuste), mais il duplique, boucle et charge le réseau.",
-  "r": "II. Algorithmes de routage"
+  "e": "Le flooding n'a besoin d'aucune info de topologie (c'est même ce qui le rend robuste), mais il duplique, boucle et charge le réseau.",
+  "r": "II. Flooding"
  },
  {
   "n": "Algorithmes de routage",
   "t": "single",
-  "x": 0,
-  "q": "Quelle famille de routage dynamique repose sur une connaissance de l'état global du réseau ?",
+  "x": 1,
+  "q": "Quelle famille de routage dynamique ne connaît que son état local ?",
   "o": [
    "Distance vector",
    "Link state",
-   "Path vector",
-   "Statique"
+   "Path vector"
   ],
   "a": [
-   1
+   0
   ],
-  "e": "Link state (OSPF) : état global. Distance vector (RIP) : état local. Path vector (BGP) : séquence d'attributs.",
-  "r": "II. Algorithmes de routage"
+  "e": "Distance vector (RIP) : état local. Link state (OSPF) : topologie complète. Path vector (BGP) : séquence d'attributs.",
+  "r": "II. Statique vs dynamique"
  },
  {
   "n": "Algorithmes de routage",
@@ -140,14 +156,13 @@ const Q = [
   "o": [
    "Distance vector",
    "Link state",
-   "Path vector",
-   "Flooding"
+   "Path vector"
   ],
   "a": [
    2
   ],
   "e": "BGP = path vector : pas d'état global, on échange une séquence d'attributs (le chemin d'AS).",
-  "r": "II. Algorithmes de routage"
+  "r": "II. Statique vs dynamique"
  },
  {
   "n": "Distance vector",
@@ -163,36 +178,8 @@ const Q = [
   "a": [
    1
   ],
-  "e": "Chaque routeur applique Bellman-Ford avec les vecteurs reçus de ses voisins, sans connaître la topologie.",
-  "r": "III. Distance vector"
- },
- {
-  "n": "Distance vector",
-  "t": "short",
-  "x": 1,
-  "q": "Un routeur reçoit sur le lien l (coût 3) un vecteur annonçant la destination d à coût 5. Quel coût calcule-t-il pour d via l ?",
-  "a": [
-   "8"
-  ],
-  "e": "Coût = V[d] + c(l) = 5 + 3 = 8.",
-  "r": "III. Traitement d'un vecteur reçu"
- },
- {
-  "n": "Distance vector",
-  "t": "single",
-  "x": 1,
-  "q": "Le next hop actuel vers d annonce un coût plus élevé qu'avant. Que fait le routeur ?",
-  "o": [
-   "Il ignore l'annonce, l'ancienne route est meilleure",
-   "Il accepte la nouvelle valeur, même si elle est pire",
-   "Il supprime la route",
-   "Il passe en flooding"
-  ],
-  "a": [
-   1
-  ],
-  "e": "Si l'info vient du next hop actuel, on l'accepte même si elle est pire : c'est lui qui connaît l'état réel de la route.",
-  "r": "III. Traitement d'un vecteur reçu"
+  "e": "Chaque routeur applique Bellman-Ford avec les vecteurs de ses voisins, sans connaître la topologie.",
+  "r": "III. Principe"
  },
  {
   "n": "Distance vector",
@@ -203,7 +190,7 @@ const Q = [
    "Next hop",
    "Coût",
    "Time",
-   "Topologie complète du réseau"
+   "La topologie complète"
   ],
   "a": [
    0,
@@ -211,24 +198,52 @@ const Q = [
    2
   ],
   "e": "Entrée = (next hop, coût, time). Aucune connaissance de la topologie.",
-  "r": "III. Distance vector"
+  "r": "III. Principe"
+ },
+ {
+  "n": "Distance vector",
+  "t": "short",
+  "x": 1,
+  "q": "Un routeur reçoit sur un lien de coût 3 un vecteur annonçant la destination d à coût 5. Quel coût calcule-t-il pour d via ce lien ?",
+  "a": [
+   "8"
+  ],
+  "e": "R[d] = V[d] + c(l) = 5 + 3 = 8.",
+  "r": "III. Traitement d'un vecteur reçu"
+ },
+ {
+  "n": "Distance vector",
+  "t": "single",
+  "x": 1,
+  "q": "Le next hop actuel vers d annonce maintenant un coût plus élevé. Que fait le routeur ?",
+  "o": [
+   "Il ignore l'annonce",
+   "Il accepte la nouvelle valeur, même si elle est pire",
+   "Il supprime la route",
+   "Il bascule en flooding"
+  ],
+  "a": [
+   1
+  ],
+  "e": "Une info du next hop actuel est toujours acceptée : c'est ce qui permet d'apprendre une panne… et ce qui crée les boucles.",
+  "r": "III. Traitement d'un vecteur reçu"
  },
  {
   "n": "Pannes",
   "t": "single",
   "x": 1,
-  "q": "Pourquoi supprime-t-on une route après n × N secondes et pas après N secondes ?",
+  "q": "Pourquoi une route est-elle supprimée après n × N secondes et pas après N ?",
   "o": [
    "Pour économiser de la bande passante",
    "Parce qu'un vecteur peut être perdu",
-   "Parce que RIP est lent par conception",
-   "Pour éviter le split horizon"
+   "Pour laisser agir le split horizon",
+   "Parce que N est trop court pour Bellman-Ford"
   ],
   "a": [
    1
   ],
   "e": "Un vecteur peut se perdre : attendre plusieurs périodes évite de supprimer une route encore valide.",
-  "r": "IV. Panne de lien / routeur"
+  "r": "III. Panne de lien ou de routeur"
  },
  {
   "n": "Pannes",
@@ -237,32 +252,32 @@ const Q = [
   "q": "En quoi consiste le route poisoning ?",
   "o": [
    "Ne pas annoncer une route au voisin dont on l'a apprise",
-   "Annoncer une route avec métrique ∞ avant de la supprimer",
+   "Passer la métrique à ∞ et envoyer le vecteur avant de supprimer la route",
    "Ignorer les annonces pendant un temps",
-   "Envoyer immédiatement une mise à jour"
+   "Garder 4 routes de même coût"
   ],
   "a": [
    1
   ],
-  "e": "Route poisoning : métrique = ∞ + envoi aux voisins → ils apprennent vite la panne.",
-  "r": "IV. Panne de lien / routeur"
+  "e": "Route poisoning : métrique ∞ + envoi aux voisins → ils apprennent la panne tout de suite.",
+  "r": "III. Panne de lien ou de routeur"
  },
  {
   "n": "Count-to-infinity",
   "t": "single",
   "x": 1,
-  "q": "Le coût d'un lien augmente fortement (4 → 60). Quel phénomène risque d'apparaître ?",
+  "q": "Triangle A–B = 4, A–C = 1, B–C = 50, destination B. Le lien A–B passe à 60. Que se passe-t-il ?",
   "o": [
-   "Convergence immédiate",
-   "Count-to-infinity",
-   "Flooding",
-   "ECMP"
+   "A passe directement par C–B (51) et tout converge",
+   "A passe via C, C via A : les coûts montent de 2 en 2 (count-to-infinity)",
+   "Rien, A garde son lien direct",
+   "Le réseau passe en flooding"
   ],
   "a": [
    1
   ],
-  "e": "Les mauvaises nouvelles se propagent lentement : deux routeurs croient passer l'un par l'autre et les coûts montent petit à petit.",
-  "r": "IV. Count-to-infinity"
+  "e": "A voit C annoncer B à 5 et passe via C (6) ; C, dont le next hop est A, passe à 7, etc. Ça monte jusqu'à ce que C préfère son lien direct (50).",
+  "r": "III. Changement de coût et count-to-infinity"
  },
  {
   "n": "Count-to-infinity",
@@ -271,32 +286,32 @@ const Q = [
   "q": "Quelle est la cause du count-to-infinity ?",
   "o": [
    "Un lien de coût trop élevé",
-   "Un routeur annonce à un voisin une route qu'il a apprise via ce même voisin",
+   "A annonce à C une route qu'il a apprise via C",
    "Des vecteurs perdus",
    "Le multicast ff02::9"
   ],
   "a": [
    1
   ],
-  "e": "A annonce à C une route apprise via C → C croit qu'il existe un autre chemin → boucle.",
-  "r": "IV. Count-to-infinity"
+  "e": "Annoncer à un voisin une route apprise via lui fait croire à ce voisin qu'il existe un autre chemin → boucle.",
+  "r": "III. Changement de coût et count-to-infinity"
  },
  {
   "n": "Count-to-infinity",
   "t": "single",
   "x": 1,
-  "q": "Une baisse de coût (4 → 1) se propage…",
+  "q": "Le coût A–B baisse de 4 à 1. La nouvelle se propage…",
   "o": [
    "Lentement, par count-to-infinity",
-   "Rapidement",
-   "Jamais, il faut une triggered update",
+   "Vite",
+   "Seulement après une triggered update",
    "Seulement avec poisoned reverse"
   ],
   "a": [
    1
   ],
-  "e": "Les bonnes nouvelles se propagent vite : chaque routeur adopte immédiatement le meilleur coût.",
-  "r": "IV. Count-to-infinity"
+  "e": "Les bonnes nouvelles vont vite : chacun adopte tout de suite le meilleur coût.",
+  "r": "III. Changement de coût et count-to-infinity"
  },
  {
   "n": "Split horizon",
@@ -305,47 +320,50 @@ const Q = [
   "q": "Split horizon : quelle règle ?",
   "o": [
    "On n'annonce pas à un voisin les routes apprises via lui",
-   "On annonce ces routes avec coût ∞",
+   "On annonce ces routes avec un coût ∞",
    "On envoie le même vecteur à tous les voisins",
    "On ignore les annonces pendant un temps"
   ],
   "a": [
    0
   ],
-  "e": "Split horizon : un vecteur spécifique par voisin, sans les routes apprises via lui. Les annoncer à ∞, c'est poisoned reverse.",
-  "r": "IV. Solutions (RFC 1058)"
+  "e": "Un vecteur spécifique par voisin, sans les routes apprises via lui. Les annoncer à ∞, c'est poisoned reverse.",
+  "r": "III. Split horizon"
  },
  {
   "n": "Split horizon",
   "t": "single",
   "x": 1,
-  "q": "Split horizon et poisoned reverse suffisent-ils à éliminer toutes les boucles ?",
+  "q": "Que change le poisoned reverse par rapport au split horizon simple ?",
   "o": [
-   "Oui, toujours",
-   "Non, des boucles à ≥ 3 routeurs restent possibles",
-   "Oui, si on ajoute ECMP",
-   "Seulement en IPv6"
+   "Les routes apprises via le voisin lui sont annoncées à ∞ au lieu d'être omises",
+   "Il envoie les mises à jour immédiatement",
+   "Il supprime les routes après N secondes",
+   "Il augmente le nombre de routes ECMP"
   ],
   "a": [
-   1
+   0
   ],
-  "e": "Ils règlent les boucles entre 2 routeurs, pas celles impliquant 3 routeurs ou plus (cf. TD1).",
-  "r": "IV. Solutions (RFC 1058)"
+  "e": "Poisoned reverse : même vecteur par voisin, mais les routes apprises via lui sont annoncées avec un coût ∞.",
+  "r": "III. Poisoned reverse"
  },
  {
   "n": "Split horizon",
-  "t": "single",
+  "t": "multi",
   "x": 1,
-  "q": "Piège de TD : poisoned reverse élimine-t-il les boucles plus vite que split horizon ?",
+  "q": "Quelles affirmations sur split horizon / poisoned reverse sont vraies ?",
   "o": [
-   "Oui",
-   "Non"
+   "Ils cassent les boucles entre 2 routeurs",
+   "Ils éliminent toutes les boucles",
+   "Des boucles de 3 routeurs ou plus restent possibles",
+   "Poisoned reverse élimine les boucles plus vite que split horizon"
   ],
   "a": [
-   1
+   0,
+   2
   ],
-  "e": "Non : poison reverse n'élimine pas les boucles plus vite que split horizon.",
-  "r": "IV. Solutions (RFC 1058)"
+  "e": "Ils ne règlent que les boucles à 2 routeurs. Et poisoned reverse n'est pas plus rapide : c'était le faux énoncé du TD.",
+  "r": "III. Limites de ces techniques"
  },
  {
   "n": "RIP",
@@ -355,8 +373,8 @@ const Q = [
   "a": [
    "16"
   ],
-  "e": "Diamètre < 16 → 16 = ∞.",
-  "r": "V. RIP"
+  "e": "Diamètre < 16 → 16 = ∞, donc 15 sauts maximum.",
+  "r": "IV. Caractéristiques"
  },
  {
   "n": "RIP",
@@ -366,8 +384,8 @@ const Q = [
   "o": [
    "Métrique = nombre de sauts",
    "Infos envoyées toutes les 30 s",
-   "Fonctionne sur TCP",
-   "Port 520 pour RIPv1/v2"
+   "Transport sur TCP",
+   "Port 520 pour RIPv1 et RIPv2"
   ],
   "a": [
    0,
@@ -375,7 +393,18 @@ const Q = [
    3
   ],
   "e": "RIP : hop count, 30 s, UDP (pas TCP), port 520 (521 pour RIPng).",
-  "r": "V. RIP"
+  "r": "IV. Caractéristiques"
+ },
+ {
+  "n": "RIP",
+  "t": "short",
+  "x": 1,
+  "q": "Quel port UDP utilise RIPng ?",
+  "a": [
+   "521"
+  ],
+  "e": "520 pour RIPv1/v2, 521 pour RIPng.",
+  "r": "IV. Caractéristiques"
  },
  {
   "n": "RIP",
@@ -390,96 +419,95 @@ const Q = [
   "a": [
    1
   ],
-  "e": "RIPv1 : broadcast, classful. RIPv2 : multicast, classless, authentification. RIPng : IPv6.",
-  "r": "V. Historique"
+  "e": "v1 : broadcast, classful. v2 : multicast, classless, authentification. ng : IPv6.",
+  "r": "IV. Versions"
  },
  {
-  "n": "RIPng",
+  "n": "Messages RIPng",
   "t": "single",
   "x": 1,
   "q": "Dans un message RIPng, comment est indiqué le next hop ?",
   "o": [
    "Dans chaque RTE",
-   "Par une next hop RTE spéciale qui s'applique aux RTE suivantes",
+   "Par une RTE next hop (metric 0xFF) qui s'applique aux RTE suivantes",
    "Il n'y en a pas, c'est toujours l'émetteur",
    "Dans l'en-tête UDP"
   ],
   "a": [
    1
   ],
-  "e": "Une next hop RTE spéciale s'applique à toutes les RTE qui suivent ; :: signifie que le next hop est l'émetteur.",
-  "r": "V. Format de message"
+  "e": "La RTE next hop (metric = 0xFF) vaut pour toutes les RTE qui suivent ; :: signifie que le next hop est l'émetteur.",
+  "r": "IV. Format des messages"
  },
  {
-  "n": "RIPng",
+  "n": "Messages RIPng",
   "t": "short",
   "x": 1,
-  "q": "Quelle adresse multicast utilise RIPng ?",
+  "q": "À quelle adresse multicast sont envoyés les messages RIPng ?",
   "a": [
-   "ff02::9",
-   "FF02::9"
+   "ff02::9"
   ],
-  "e": "Requêtes, mises à jour régulières et triggered updates partent en multicast ff02::9.",
-  "r": "V. Request / Response"
+  "e": "Request et mises à jour (régulières ou triggered) partent en multicast ff02::9.",
+  "r": "IV. Message Request"
  },
  {
-  "n": "RIPng",
+  "n": "Messages RIPng",
   "t": "single",
   "x": 1,
-  "q": "Pourquoi une Request pour des routes spécifiques n'applique-t-elle pas le split horizon ?",
+  "q": "Pourquoi une Request de routes spécifiques est-elle traitée sans split horizon ?",
   "o": [
    "C'est du diagnostic : on veut la vraie table",
    "Pour réduire la taille du message",
-   "Parce qu'elle est envoyée en multicast",
+   "Parce qu'elle part en multicast",
    "Parce que la métrique vaut 16"
   ],
   "a": [
    0
   ],
-  "e": "Ces requêtes servent au monitoring/diagnostic, on veut donc voir la table réelle.",
-  "r": "V. Request"
+  "e": "Ces requêtes servent au monitoring, on veut donc voir la table réelle du routeur.",
+  "r": "IV. Message Request"
  },
  {
-  "n": "RIPng",
+  "n": "Messages RIPng",
   "t": "order",
   "x": 1,
   "q": "Remets dans l'ordre de la fiche les 3 cas d'envoi d'une Response RIPng.",
   "o": [
-   "Réponse à une requête (unicast)",
-   "Mise à jour régulière (multicast)",
-   "Triggered update (multicast)"
+   "Réponse à une requête spécifique (unicast)",
+   "Mise à jour régulière toutes les 30 s (multicast)",
+   "Triggered update après un changement de route (multicast)"
   ],
-  "e": "1. réponse à une requête en unicast, 2. mise à jour régulière, 3. triggered update, les deux derniers en multicast ff02::9.",
-  "r": "V. Response"
- },
- {
-  "n": "RIP",
-  "t": "single",
-  "x": 1,
-  "q": "Le hold-down consiste à…",
-  "o": [
-   "Annoncer une route à ∞",
-   "Ignorer pendant un temps les annonces pour une route tombée",
-   "Garder 4 routes de même coût",
-   "Envoyer une mise à jour immédiate"
-  ],
-  "a": [
-   1
-  ],
-  "e": "Hold-down : on ignore un temps les annonces pour une route tombée, pour ne pas réapprendre une route fantôme.",
-  "r": "V. Changement de lien / panne"
+  "e": "Seule la réponse à une requête est en unicast ; les deux autres partent en multicast ff02::9.",
+  "r": "IV. Message Response"
  },
  {
   "n": "RIP",
   "t": "short",
   "x": 1,
-  "q": "Avec ECMP activé, combien de routes de même coût RIP garde-t-il par défaut au maximum ?",
+  "q": "Avec ECMP activé, combien de routes de même coût RIP garde-t-il au maximum par défaut ?",
   "a": [
    "4",
    "quatre"
   ],
   "e": "ECMP : 4 routes max par défaut. Désactivé → RIP garde la première installée.",
-  "r": "V. Chemins de même coût"
+  "r": "IV. Chemins de même coût"
+ },
+ {
+  "n": "Mise en œuvre (TP)",
+  "t": "single",
+  "x": 1,
+  "q": "Après avoir créé le processus avec « ipv6 router rip <nom> », que faut-il encore faire pour que RIPng tourne ?",
+  "o": [
+   "Rien, il s'active sur toutes les interfaces",
+   "L'activer sur chaque interface avec « ipv6 rip <nom> enable »",
+   "Redémarrer le routeur",
+   "Désactiver ipv6 unicast-routing"
+  ],
+  "a": [
+   1
+  ],
+  "e": "RIPng doit être activé interface par interface, en plus de « ipv6 unicast-routing » et du processus.",
+  "r": "V. Mise en œuvre RIPng (TP)"
  }
 ];
 
