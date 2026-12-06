@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split horizon et poisoned reverse — animation</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#d9d4cb;
+    --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;
+    --green:#e6f2ea;--green-ink:#2f6b45;--blue:#3d6fa8;--grey:#efede9}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 24px}
+  .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  h1{font-size:19px;margin:0 8px 0 0;background:var(--red);padding:2px 8px;border-radius:4px}
+  .tab{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 12px;cursor:pointer}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stage{background:var(--card);border:1px solid #e7e3dc;border-radius:8px}
+  svg{display:block;width:100%;height:auto}
+  .node circle{fill:#fff;stroke:var(--ink);stroke-width:2}
+  .node.dest circle{fill:var(--orange)}
+  .node text{font-size:22px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .link{stroke:#9a958d;stroke-width:3}
+  .link.down{stroke:var(--red-ink);stroke-dasharray:6 6}
+  .cut{fill:var(--red-ink);font-size:26px;font-weight:700;text-anchor:middle;dominant-baseline:central;opacity:0;transition:opacity .3s}
+  .cut.on{opacity:1}
+  .cost{font-size:15px;text-anchor:middle;fill:var(--ink)}
+  .costbg{fill:var(--bg);stroke:#e7e3dc}
+  .tbl rect{fill:var(--yellow);stroke:#e6d9ad}
+  .tbl text{font-size:15px}
+  .tbl .t1{fill:var(--yellow-ink);font-size:12px}
+  .tbl.flash rect{fill:var(--green)}
+  .tbl.bad rect{fill:var(--red)}
+  .msg rect{fill:var(--blue)}
+  .msg.lost rect{fill:var(--red-ink)}
+  .msg.none rect{fill:#9a958d}
+  .msg text{fill:#fff;font-size:13px;text-anchor:middle;dominant-baseline:central}
+  .loop{fill:none;stroke:var(--red-ink);stroke-width:2.5;stroke-dasharray:7 6;opacity:0;transition:opacity .4s}
+  .loop.on{opacity:1;animation:dash 1s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-26}}
+  .loopTxt{fill:var(--red-ink);font-size:14px;font-weight:700;opacity:0;transition:opacity .4s;text-anchor:middle}
+  .loopTxt.on{opacity:1}
+  .panel{background:var(--card);border:1px solid #e7e3dc;border-radius:8px;padding:12px 14px;margin-top:10px;min-height:96px}
+  .panel .n{font-size:13px;color:var(--muted)}
+  .panel p{margin:4px 0 0}
+  .key{background:var(--orange);padding:0 4px;border-radius:3px}
+  .ctrl{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px}
+  .btn{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.35;cursor:default}
+  .dots{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .dots span{width:8px;height:8px;border-radius:50%;background:#ddd7ce}
+  .dots span.on{background:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Count-to-infinity malgré tout</h1>
+    <button class="tab on" data-s="sh">Split horizon</button>
+    <button class="tab" data-s="pr">Poisoned reverse</button>
+  </div>
+  <div class="stage">
+    <svg viewBox="0 0 720 400" id="svg">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a33a3a"/></marker></defs>
+      <line class="link" id="lAB" x1="80" y1="200" x2="290" y2="200"/>
+      <line class="link" x1="290" y1="200" x2="520" y2="85"/>
+      <line class="link" x1="290" y1="200" x2="520" y2="315"/>
+      <line class="link" x1="520" y1="85" x2="520" y2="315"/>
+      <g><rect class="costbg" x="173" y="187" width="24" height="24" rx="5"/><text class="cost" x="185" y="200">1</text></g>
+      <g><rect class="costbg" x="393" y="130" width="24" height="24" rx="5"/><text class="cost" x="405" y="143">1</text></g>
+      <g><rect class="costbg" x="393" y="246" width="24" height="24" rx="5"/><text class="cost" x="405" y="259">1</text></g>
+      <g><rect class="costbg" x="508" y="188" width="24" height="24" rx="5"/><text class="cost" x="520" y="201">1</text></g>
+      <text class="cut" id="cut" x="185" y="170">✕</text>
+      <path class="loop" id="loop" marker-end="url(#ar)" d="M 330 192 Q 420 140 492 118 M 506 128 Q 495 200 506 272 M 492 285 Q 420 262 330 210"/>
+      <text class="loopTxt" id="loopTxt" x="430" y="205">B → C → D → B</text>
+      <g class="node dest"><circle cx="80" cy="200" r="27"/><text x="80" y="200">A</text></g>
+      <g class="node"><circle cx="290" cy="200" r="27"/><text x="290" y="200">B</text></g>
+      <g class="node"><circle cx="520" cy="85" r="27"/><text x="520" y="85">C</text></g>
+      <g class="node"><circle cx="520" cy="315" r="27"/><text x="520" y="315">D</text></g>
+      <text x="80" y="155" class="cost" style="font-size:13px;fill:#7a7670">destination</text>
+      <g class="tbl" id="tB"><rect x="150" y="262" width="165" height="56" rx="6"/><text class="t1" x="162" y="281">table de B → vers A</text><text x="162" y="305" id="vB"></text></g>
+      <g class="tbl" id="tC"><rect x="553" y="30" width="163" height="56" rx="6"/><text class="t1" x="565" y="49">table de C → vers A</text><text x="565" y="73" id="vC"></text></g>
+      <g class="tbl" id="tD"><rect x="553" y="330" width="163" height="56" rx="6"/><text class="t1" x="565" y="349">table de D → vers A</text><text x="565" y="373" id="vD"></text></g>
+      <g class="msg" id="msg" style="display:none"><rect x="-46" y="-11" width="92" height="22" rx="9"/><text id="msgT"></text></g>
+    </svg>
+  </div>
+  <div class="panel"><div class="n" id="num"></div><p id="txt"></p></div>
+  <div class="ctrl">
+    <button class="btn light" id="prev">←</button>
+    <button class="btn" id="play">Lecture</button>
+    <button class="btn light" id="next">→</button>
+    <button class="btn light" id="restart">Recommencer</button>
+  </div>
+  <div class="dots" id="dots"></div>
+</div>
+<script>
+const P={A:[80,200],B:[290,200],C:[520,85],D:[520,315]};
+const I=16;
+const T=(b,bn,c,cn,d,dn)=>({B:[b,bn],C:[c,cn],D:[d,dn]});
+function build(pr){
+  const ff=[];let b=7,c=5,d=6;
+  for(const [f,t] of [["B","C"],["C","D"],["D","B"],["B","C"],["C","D"],["D","B"],["B","C"],["C","D"]]){
+    const v={B:b,C:c,D:d}[f];ff.push([f,t,v]); if(t==="B")b=v+1;if(t==="C")c=v+1;if(t==="D")d=v+1;}
+  return [
+  {s:T(1,"A",2,"B",2,"B"),t:"Topologie du TD : tous les liens coûtent 1, destination <b><u>A</u></b>. B atteint A en direct (1), C et D passent par B (2). Les routeurs appliquent le <b><u>"+(pr?"poisoned reverse":"split horizon")+"</u></b>."},
+  {down:1,s:T(I,"–",2,"B",2,"B"),bad:"B",t:"Le lien <b><u>A–B tombe</u></b>. B met A à <b><u>∞ (16)</u></b> : route poisoning."},
+  {down:1,m:["B","D","A : ∞"],s:T(I,"–",2,"B",I,"–"),bad:"D",t:"B envoie son vecteur à D : « A : ∞ ». B est le next hop de D → D passe à <b><u>∞</u></b>. Jusqu'ici tout va bien."},
+  {down:1,m:["B","C","A : ∞"],lost:1,s:T(I,"–",2,"B",I,"–"),t:"Le vecteur de B vers C est <b><u>perdu</u></b> (UDP, erreur de transmission). C croit toujours que A est à <b><u>2 via B</u></b>."},
+  {down:1,m:["C","B",pr?"A : ∞":"rien sur A"],none:!pr,s:T(I,"–",2,"B",I,"–"),fl:"B",t:pr
+    ?"C envoie son vecteur à B. Sa route vers A a été apprise <b><u>via B</u></b> → <b><u>poisoned reverse</u></b> : il l'annonce à B avec ∞. B reste à ∞ → <span class='key'>la boucle à 2 routeurs B ↔ C est évitée</span>."
+    :"C envoie son vecteur à B. Sa route vers A a été apprise <b><u>via B</u></b> → <b><u>split horizon</u></b> : il ne la met pas dans le vecteur pour B. B reste à ∞ → <span class='key'>la boucle à 2 routeurs B ↔ C est évitée</span>."},
+  {down:1,m:["C","D","A : 2"],s:T(I,"–",2,"B",3,"C"),bad:"D",t:"Mais C envoie aussi son vecteur à <b><u>D</u></b>. Pour D, la route vers A n'a pas été apprise via D → elle n'est ni omise ni empoisonnée : « A : 2 ». D : 2 + 1 = <b><u>3 via C</u></b> &lt; ∞ → accepté."},
+  {down:1,m:["D","B","A : 3"],s:T(4,"D",2,"B",3,"C"),bad:"B",t:"D annonce « A : 3 » à B. D l'a apprise via C, pas via B → "+(pr?"pas d'empoisonnement":"le split horizon ne la bloque pas")+". B : 3 + 1 = <b><u>4 via D</u></b> &lt; ∞ → accepté. Une route morte revient vers B par un détour."},
+  {down:1,loop:1,m:["B","C","A : 4"],s:T(4,"D",5,"B",3,"C"),bad:"C",t:"B annonce « A : 4 » à C (apprise via D, donc envoyée). B est le next hop de C → C accepte : <b><u>5</u></b>. "+(pr?"B envoie aussi « A : ∞ » à D (poisoned reverse), mais D passe par C → il l'ignore.":"Vers D, B n'annonce rien (split horizon), mais D passe par C de toute façon.")+" <span class='key'>Boucle à 3 routeurs B → C → D → B</span>."},
+  {down:1,loop:1,m:["C","D","A : 5"],s:T(4,"D",5,"B",6,"C"),bad:"D",t:"C → D : « A : 5 ». C est le next hop de D → D passe à <b><u>6</u></b>."},
+  {down:1,loop:1,m:["D","B","A : 6"],s:T(7,"D",5,"B",6,"C"),bad:"B",t:"D → B : « A : 6 ». D est le next hop de B → B passe à <b><u>7</u></b>. Le coût monte de <b><u>3 par tour</u></b> de boucle."},
+  {down:1,loop:1,ff:ff,s:T(13,"D",14,"B",15,"C"),t:"Et ça continue… <b><u>count-to-infinity</u></b> autour du triangle, "+(pr?"<b><u>exactement comme avec split horizon</u></b>":"le split horizon ne voit rien")+" : chaque routeur annonce une route qu'il n'a <b><u>pas</u></b> apprise du voisin à qui il parle."},
+  {down:1,loop:1,m:["D","B","A : 15"],s:T(I,"–",14,"B",15,"C"),bad:"B",t:"D → B : « A : 15 ». 15 + 1 = <b><u>16 = ∞</u></b> en RIP → B déclare enfin A <b><u>injoignable</u></b>."},
+  {down:1,m:["B","C","A : ∞"],s:T(I,"–",I,"–",15,"C"),bad:"C",t:"B → C : « A : ∞ ». C (next hop B) passe à ∞."},
+  {down:1,m:["C","D","A : ∞"],s:T(I,"–",I,"–",I,"–"),bad:"D",t:"C → D : « A : ∞ ». D passe à ∞. Tout le monde sait enfin que A est injoignable : il a fallu compter <b><u>jusqu'à 16</u></b>."},
+  {down:1,s:T(I,"–",I,"–",I,"–"),t:pr
+    ?"<span class='key'>Bilan</span> : avec <b><u>poisoned reverse</u></b>, exactement le même déroulé qu'avec split horizon. Il ne casse pas les boucles plus vite : il remplace juste « omettre » par « annoncer ∞ ». → L'affirmation de Berkeley est <b><u>fausse</u></b>."
+    :"<span class='key'>Bilan</span> : le <b><u>split horizon</u></b> casse les boucles entre <b><u>2 routeurs</u></b> (B ↔ C), mais <b><u>pas</u></b> les boucles de <b><u>3 routeurs ou +</u></b>. Seul ∞ = 16 arrête le comptage."}
+  ];
+}
+const S={sh:build(false),pr:build(true)};
+let sc="sh",i=0,playing=false,timer=null,anim=null,run=0;
+const $=id=>document.getElementById(id);
+const fmt=v=>v>=I?'<tspan font-weight="700">∞</tspan> (16)':`<tspan font-weight="700">${v}</tspan>`;
+function setT(r,v){$("v"+r).innerHTML=`coût ${fmt(v[0])} · next hop ${v[1]}`}
+function setAll(s){["B","C","D"].forEach(r=>setT(r,s[r]))}
+function clr(){["B","C","D"].forEach(r=>$("t"+r).classList.remove("flash","bad"))}
+function mark(r,c){$("t"+r).classList.remove("flash","bad");$("t"+r).classList.add(c)}
+function moveMsg(f,t,label,ms,opt,done){
+  const m=$("msg"),[x1,y1]=P[f],[x2,y2]=P[t];$("msgT").textContent=label;
+  m.setAttribute("class","msg"+(opt.lost?" lost":"")+(opt.none?" none":""));m.style.display="";m.style.opacity=1;
+  const t0=performance.now(),stop=opt.lost?.55:1,id=run;cancelAnimationFrame(anim);
+  const step=t=>{if(id!==run)return;let k=Math.min(1,(t-t0)/ms);let e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;e*=stop;
+    m.setAttribute("transform",`translate(${x1+(x2-x1)*e},${y1+(y2-y1)*e})`);
+    if(opt.lost&&k>.7)m.style.opacity=Math.max(0,1-(k-.7)/.3);
+    if(k<1)anim=requestAnimationFrame(step);else{m.style.display="none";done&&done()}};
+  anim=requestAnimationFrame(step);
+}
+function show(){
+  run++;clearTimeout(timer);cancelAnimationFrame(anim);$("msg").style.display="none";
+  const L=S[sc],st=L[i],prev=L[i-1];
+  $("lAB").classList.toggle("down",!!st.down);$("cut").classList.toggle("on",!!st.down);
+  $("loop").classList.toggle("on",!!st.loop);$("loopTxt").classList.toggle("on",!!st.loop);
+  $("num").textContent=`Étape ${i+1} / ${L.length}`;$("txt").innerHTML=st.t;
+  $("prev").disabled=i===0;$("next").disabled=i===L.length-1;
+  $("dots").innerHTML=L.map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join("");
+  clr();setAll(prev?prev.s:st.s);
+  const apply=()=>{setAll(st.s);if(st.fl)mark(st.fl,"flash");if(st.bad)mark(st.bad,"bad");schedule()};
+  if(st.ff&&prev){const cur={B:prev.s.B[0],C:prev.s.C[0],D:prev.s.D[0]};let k=0;
+    const tick=()=>{if(k>=st.ff.length)return apply();const [f,t,v]=st.ff[k++];
+      moveMsg(f,t,"A : "+v,260,{},()=>{cur[t]=v+1;setT(t,[v+1,f]);mark(t,"bad");tick()})};
+    tick();return;}
+  if(st.m&&prev)moveMsg(st.m[0],st.m[1],st.m[2],1200,{lost:st.lost,none:st.none},apply);else apply();
+}
+function schedule(){if(playing&&i<S[sc].length-1)timer=setTimeout(()=>{i++;show()},3200);else if(i>=S[sc].length-1)setPlay(false)}
+function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture";if(p)schedule();else clearTimeout(timer)}
+$("play").onclick=()=>{if(!playing&&i>=S[sc].length-1){i=0;show()}setPlay(!playing)};
+$("next").onclick=()=>{setPlay(false);if(i<S[sc].length-1){i++;show()}};
+$("prev").onclick=()=>{setPlay(false);if(i>0){i--;show()}};
+$("restart").onclick=()=>{setPlay(false);i=0;show()};
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));sc=b.dataset.s;setPlay(false);i=0;show()});
+show();
+</script>
+</body>
+</html>
