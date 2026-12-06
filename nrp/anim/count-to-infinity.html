@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Count-to-infinity — animation</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#d9d4cb;
+    --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;
+    --green:#e6f2ea;--green-ink:#2f6b45;--blue:#3d6fa8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 24px}
+  .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  h1{font-size:19px;margin:0 8px 0 0;background:var(--red);padding:2px 8px;border-radius:4px}
+  .tab{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 12px;cursor:pointer}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stage{background:var(--card);border:1px solid #e7e3dc;border-radius:8px;position:relative}
+  svg{display:block;width:100%;height:auto}
+  .node circle{fill:#fff;stroke:var(--ink);stroke-width:2}
+  .node text{font-size:22px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .link{stroke:#9a958d;stroke-width:3;transition:stroke .3s}
+  .link.hot{stroke:var(--red-ink);stroke-width:4}
+  .cost{font-size:16px;text-anchor:middle;fill:var(--ink)}
+  .costbg{fill:var(--bg);stroke:#e7e3dc}
+  .tbl rect{fill:var(--yellow);stroke:#e6d9ad;rx:6}
+  .tbl text{font-size:15px}
+  .tbl .t1{fill:var(--yellow-ink);font-size:12px}
+  .tbl.flash rect{fill:var(--green)}
+  .tbl.bad rect{fill:var(--red)}
+  .msg rect{fill:var(--blue);rx:9}
+  .msg text{fill:#fff;font-size:13px;text-anchor:middle;dominant-baseline:central}
+  .loop{fill:none;stroke:var(--red-ink);stroke-width:2.5;stroke-dasharray:7 6;opacity:0;transition:opacity .4s}
+  .loop.on{opacity:1;animation:dash 1s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-26}}
+  .loopTxt{fill:var(--red-ink);font-size:14px;font-weight:700;opacity:0;transition:opacity .4s}
+  .loopTxt.on{opacity:1}
+  .panel{background:var(--card);border:1px solid #e7e3dc;border-radius:8px;padding:12px 14px;margin-top:10px;min-height:92px}
+  .panel .n{font-size:13px;color:var(--muted)}
+  .panel p{margin:4px 0 0}
+  .panel b u{text-decoration-thickness:1px}
+  .key{background:var(--orange);padding:0 4px;border-radius:3px}
+  .ctrl{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px}
+  .btn{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.35;cursor:default}
+  .dots{display:flex;gap:5px;justify-content:center;margin-top:8px}
+  .dots span{width:8px;height:8px;border-radius:50%;background:#ddd7ce}
+  .dots span.on{background:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Count-to-infinity</h1>
+    <button class="tab on" data-s="down">Coût qui baisse (4 → 1)</button>
+    <button class="tab" data-s="up">Coût qui monte (4 → 60)</button>
+  </div>
+  <div class="stage">
+    <svg viewBox="0 0 720 380" id="svg">
+      <!-- liens -->
+      <line class="link" id="lAB" x1="150" y1="200" x2="470" y2="70"/>
+      <line class="link" id="lAC" x1="150" y1="200" x2="470" y2="320"/>
+      <line class="link" id="lBC" x1="470" y1="70" x2="470" y2="320"/>
+      <g><rect class="costbg" x="282" y="115" width="46" height="26" rx="5"/><text class="cost" id="cAB" x="305" y="133">4</text></g>
+      <g><rect class="costbg" x="285" y="252" width="40" height="26" rx="5"/><text class="cost" x="305" y="270">1</text></g>
+      <g><rect class="costbg" x="452" y="182" width="40" height="26" rx="5"/><text class="cost" x="472" y="200">50</text></g>
+      <!-- boucle A <-> C -->
+      <path class="loop" id="loop" d="M 175 230 Q 300 330 440 335 Q 320 245 175 230"/>
+      <text class="loopTxt" id="loopTxt" x="230" y="335">boucle A ↔ C</text>
+      <!-- noeuds -->
+      <g class="node"><circle cx="150" cy="200" r="28"/><text x="150" y="200">A</text></g>
+      <g class="node"><circle cx="470" cy="70" r="28"/><text x="470" y="70">B</text></g>
+      <g class="node"><circle cx="470" cy="320" r="28"/><text x="470" y="320">C</text></g>
+      <text x="470" y="30" class="cost" style="font-size:13px;fill:#7a7670">destination</text>
+      <!-- tables -->
+      <g class="tbl" id="tA"><rect x="20" y="245" width="140" height="58"/><text class="t1" x="32" y="265">table de A → vers B</text><text x="32" y="290" id="vA"></text></g>
+      <g class="tbl" id="tC"><rect x="530" y="290" width="160" height="58"/><text class="t1" x="542" y="310">table de C → vers B</text><text x="542" y="335" id="vC"></text></g>
+      <!-- message -->
+      <g class="msg" id="msg" style="display:none"><rect x="-38" y="-11" width="76" height="22"/><text id="msgT">B : 5</text></g>
+    </svg>
+  </div>
+  <div class="panel"><div class="n" id="num"></div><p id="txt"></p></div>
+  <div class="ctrl">
+    <button class="btn light" id="prev">←</button>
+    <button class="btn" id="play">Lecture</button>
+    <button class="btn light" id="next">→</button>
+    <button class="btn light" id="restart">Recommencer</button>
+  </div>
+  <div class="dots" id="dots"></div>
+</div>
+<script>
+const P={A:[150,200],B:[470,70],C:[470,320]};
+const S={
+ down:[
+  {ab:4,A:[4,"B"],C:[5,"A"],t:"État initial. A atteint B en direct (<b><u>4</u></b>). C passe par A : 1 + 4 = <b><u>5</u></b>, moins cher que son lien direct (50)."},
+  {ab:1,A:[1,"B"],C:[5,"A"],hotAB:1,fl:"A",t:"Le coût du lien A–B <b><u>baisse à 1</u></b>. A le voit tout de suite : B à <b><u>1</u></b> en direct."},
+  {ab:1,A:[1,"B"],C:[2,"A"],m:["A","C","B : 1"],fl:"C",t:"A annonce « B : 1 » à C. C calcule 1 + 1 = <b><u>2</u></b> → mieux que 5, il prend la route."},
+  {ab:1,A:[1,"B"],C:[2,"A"],t:"Convergé en <b><u>un seul échange</u></b>. <span class='key'>La bonne nouvelle va vite</span> : une route moins chère est acceptée immédiatement par tout le monde."}
+ ],
+ up:[
+  {ab:4,A:[4,"B"],C:[5,"A"],t:"État initial. A atteint B en direct (4). C passe par A : <b><u>5</u></b>."},
+  {ab:60,A:[60,"B"],C:[5,"A"],hotAB:1,bad:"A",t:"Le coût du lien A–B <b><u>monte à 60</u></b>. A met sa route directe à 60… mais C, lui, n'est pas encore au courant."},
+  {ab:60,A:[6,"C"],C:[5,"A"],m:["C","A","B : 5"],bad:"A",t:"C envoie son vecteur périodique « B : 5 ». A croit que C a un autre chemin : 5 + 1 = <b><u>6</u></b> &lt; 60 → <b><u>A passe via C</u></b>. Or ce 5 passe… par A lui-même."},
+  {ab:60,A:[6,"C"],C:[7,"A"],m:["A","C","B : 6"],bad:"C",t:"A annonce « B : 6 » à C. A est le <b><u>next hop</u></b> de C → C accepte même si c'est pire : <b><u>7</u></b>."},
+  {ab:60,A:[8,"C"],C:[7,"A"],m:["C","A","B : 7"],bad:"A",loop:1,t:"C annonce 7 → A (next hop C) passe à <b><u>8</u></b>. Chacun pense que l'autre mène à B : <span class='key'>boucle A ↔ C</span>. Un paquet vers B fait des allers-retours."},
+  {ab:60,A:[8,"C"],C:[9,"A"],m:["A","C","B : 8"],bad:"C",loop:1,t:"A → 8, C → 9 … ça monte de <b><u>2 en 2</u></b> à chaque aller-retour."},
+  {ab:60,ff:1,A:[50,"C"],C:[49,"A"],loop:1,t:"Et ainsi de suite… <b><u>count-to-infinity</u></b>. Il faut une vingtaine d'allers-retours (≈ 45 messages)."},
+  {ab:60,A:[50,"C"],C:[50,"B"],m:["A","C","B : 50"],fl:"C",t:"A annonce « B : 50 » → C : 50 + 1 = 51. Le vecteur de B donne 0 + 50 = <b><u>50</u></b> &lt; 51 → <b><u>C préfère enfin son lien direct</u></b>."},
+  {ab:60,A:[51,"C"],C:[50,"B"],m:["C","A","B : 50"],fl:"A",t:"C annonce 50 → A : 51 &lt; 60 → A reste via C à <b><u>51</u></b>. La boucle est cassée, le réseau a convergé."},
+  {ab:60,A:[51,"C"],C:[50,"B"],t:"<span class='key'>La mauvaise nouvelle va lentement</span>. Cause : <b><u>A annonce à C une route qu'il a apprise via C</u></b> (et inversement). Sans lien direct à 50, ça monterait jusqu'à <b><u>16 = ∞</u></b> en RIP → d'où le split horizon."}
+ ]
+};
+let sc="down",i=0,playing=false,timer=null,anim=null;
+const $=id=>document.getElementById(id);
+function setTable(id,v){$("v"+id).innerHTML=`coût <tspan font-weight="700">${v[0]}</tspan> · next hop ${v[1]}`}
+function flash(id,cls){const g=$("t"+id);g.classList.remove("flash","bad");if(cls)g.classList.add(cls)}
+function moveMsg(from,to,label,ms,done){
+  const m=$("msg"),[x1,y1]=P[from],[x2,y2]=P[to];$("msgT").textContent=label;m.style.display="";
+  const t0=performance.now();cancelAnimationFrame(anim);
+  const f=t=>{let k=Math.min(1,(t-t0)/ms);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    m.setAttribute("transform",`translate(${x1+(x2-x1)*k},${y1+(y2-y1)*k})`);
+    if(k<1)anim=requestAnimationFrame(f);else{m.style.display="none";done&&done()}};
+  anim=requestAnimationFrame(f);
+}
+function show(){
+  clearTimeout(timer);cancelAnimationFrame(anim);$("msg").style.display="none";
+  const st=S[sc][i],prev=S[sc][i-1];
+  $("cAB").textContent=st.ab;$("lAB").classList.toggle("hot",!!st.hotAB);
+  $("loop").classList.toggle("on",!!st.loop);$("loopTxt").classList.toggle("on",!!st.loop);
+  $("num").textContent=`Étape ${i+1} / ${S[sc].length}`;$("txt").innerHTML=st.t;
+  $("prev").disabled=i===0;$("next").disabled=i===S[sc].length-1;
+  $("dots").innerHTML=S[sc].map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join("");
+  flash("A");flash("C");
+  const apply=()=>{setTable("A",st.A);setTable("C",st.C);
+    if(st.fl)flash(st.fl,"flash");if(st.bad)flash(st.bad,"bad");schedule()};
+  if(st.ff&&prev){ // avance rapide 8/9 -> 50/49
+    let a=prev.A[0],c=prev.C[0],turn="C";
+    const tick=()=>{ if(turn==="A"){moveMsg("A","C","B : "+a,160,()=>{c=a+1;setTable("C",[c,"A"]);flash("C","bad");turn="C";tick()})}
+      else{moveMsg("C","A","B : "+c,160,()=>{a=c+1;setTable("A",[a,"C"]);flash("A","bad");turn="A";if(a>=50)apply();else tick()})}};
+    setTable("A",prev.A);setTable("C",prev.C);tick();return;
+  }
+  if(prev){setTable("A",prev.A);setTable("C",prev.C)}else{setTable("A",st.A);setTable("C",st.C)}
+  if(st.m&&prev) moveMsg(st.m[0],st.m[1],st.m[2],1100,apply); else apply();
+}
+function schedule(){ if(playing&&i<S[sc].length-1) timer=setTimeout(()=>{i++;show()},2600); else if(i>=S[sc].length-1) setPlay(false)}
+function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture";if(p)schedule();else clearTimeout(timer)}
+$("play").onclick=()=>{if(!playing&&i>=S[sc].length-1){i=0;show()}setPlay(!playing)};
+$("next").onclick=()=>{setPlay(false);if(i<S[sc].length-1){i++;show()}};
+$("prev").onclick=()=>{setPlay(false);if(i>0){i--;show()}};
+$("restart").onclick=()=>{setPlay(false);i=0;show()};
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));sc=b.dataset.s;setPlay(false);i=0;show()});
+show();
+</script>
+</body>
+</html>
