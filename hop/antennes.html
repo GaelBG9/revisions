@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCM — Antennes et bilan de liaison</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#e7e3dc;
+    --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;
+    --green:#e6f2ea;--green-ink:#2f6b45;--grey:#efede9;--grey-ink:#5f5b55}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 40px}
+  h1{font-size:22px;margin:0 0 4px;display:inline-block;background:var(--red);padding:2px 8px;border-radius:4px}
+  .sub{color:var(--muted);font-size:14px;margin:6px 0 20px}
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+  .bar>div{height:100%;background:var(--green-ink);transition:width .4s}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;font-size:14px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--yellow);color:var(--yellow-ink);margin-bottom:8px}
+  .kind{font-size:12px;padding:1px 8px;border-radius:10px;margin-left:4px}
+  .kind.ex{background:var(--red);color:var(--red-ink);font-weight:700}
+  .kind.cu{background:var(--grey);color:var(--grey-ink)}
+  .q{font-weight:600;margin:0 0 10px}
+  .hint{font-size:13px;color:var(--muted);font-style:italic;margin:-6px 0 10px}
+  label.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin:6px 0;cursor:pointer}
+  label.opt:hover{background:#faf8f4}
+  label.opt input{margin-top:4px}
+  label.opt.good{background:var(--green);border-color:#bcdcc7}
+  label.opt.bad{background:var(--red);border-color:#efc4c4}
+  input[type=text]{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+  .order{padding:0;margin:0}
+  .order li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;margin:6px 0;list-style:none;background:#fff}
+  .order button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:4px;cursor:pointer;padding:0 7px}
+  .order span{flex:1}
+  .fb{margin-top:12px;padding:10px 12px;border-radius:6px;font-size:15px}
+  .fb.ok{background:var(--green);color:var(--green-ink)}
+  .fb.ko{background:var(--red);color:var(--red-ink)}
+  .fb .ref{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+  .btn{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:10px 18px;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .center{text-align:center}
+  .score{font-size:40px;font-weight:700;margin:6px 0}
+  .notions{margin-top:26px}
+  .notions h2{font-size:16px;background:var(--orange);display:inline-block;padding:1px 8px;border-radius:4px}
+  .nrow{display:grid;grid-template-columns:1fr 120px 38px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+  .nrow .bar{height:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Antennes et bilan de liaison</h1>
+  <div class="sub">HOP — sessions de 5 questions. 5/5 pour passer à la suite ; les erreurs reviennent.</div>
+  <div class="head"><span id="prog-txt"></span><button class="btn light" id="reset" style="padding:3px 10px;font-size:13px">Recommencer</button></div>
+  <div class="bar"><div id="prog"></div></div>
+  <div id="app"></div>
+  <div class="notions" id="notions"></div>
+</div>
+<script>
+const QUIZ_ID = "hop-antennes";
+// n: notion, t: single|multi|short|order, x: 1 examen / 0 culture, q: question, o: options, a: bonnes réponses (indices, ou textes pour short), e: explication, r: section à revoir
+const Q = [
+{n:"PIRE et dB",t:"single",x:1,q:"Que vaut la PIRE d'une antenne alimentée par une puissance P<sub>f</sub> avec un gain réalisé G<sub>r</sub> ?",o:["P<sub>f</sub> / G<sub>r</sub>","P<sub>f</sub> · G<sub>r</sub>","P<sub>f</sub> · G<sub>r</sub> / 4πr²","P<sub>f</sub> · D seulement si l'antenne est isotrope"],a:[1],e:"PIRE = P<sub>f</sub>·G<sub>r</sub> = P<sub>e</sub>·D : la puissance qu'il faudrait donner à une antenne isotrope pour avoir la même densité dans cette direction.",r:"VI. PIRE"},
+{n:"PIRE et dB",t:"short",x:1,q:"P<sub>f</sub> = 20 dBm, G = 5 dBi. PIRE en dBm ?",a:["25","25dbm"],e:"En dB on additionne : 20 + 5 = 25 dBm.",r:"VI. PIRE"},
+{n:"PIRE et dB",t:"multi",x:1,q:"Quelles opérations sont correctes ?",o:["dBm + dB → dBm","dBm − dBm → dB","dBm + dBm → dBm","dBW + 30 → dBm"],a:[0,1,3],e:"Deux puissances en dBm ne s'additionnent pas : il faut repasser en linéaire. Une différence de dBm est un rapport (dB).",r:"VIII. Conversions en dB"},
+{n:"Bilan de liaison",t:"short",x:1,q:"T = 250 K (≈ 24 dBK), B = 1 MHz. Puissance de bruit N en dBW ? (k = −228,6 dB)",a:["-144.6","-144.6dbw"],e:"N = kTB → en dB : −228,6 + 24 + 60 = −144,6 dBW.",r:"VIII. Estimation du niveau de bruit"},
+{n:"Bilan de liaison",t:"single",x:1,q:"En dB, la puissance reçue nécessaire pour atteindre un SNR donné vaut :",o:["SNR − N","SNR + N","N − SNR","SNR · N"],a:[1],e:"SNR = P<sub>r</sub> − N (dB) → P<sub>r</sub> = SNR + N. Piège : la correction de l'annale écrit SNR − N.",r:"VIII. Généralités"},
+{n:"Bilan de liaison",t:"short",x:1,q:"Espace libre, λ = 0,5 m, r = 500 m. Path loss PL en dB ?",a:["82","82db"],e:"PL = 22 + 20 log(r/λ) = 22 + 20 log 1000 = 82 dB.",r:"VIII. Bilan en espace libre (écriture log)"},
+{n:"Bilan de liaison",t:"multi",x:1,q:"Conditions d'application de la formule de Friis :",o:["Charges adaptées","Même polarisation à l'émission et à la réception","Antennes à la même hauteur","Récepteur en champ proche"],a:[0,1],e:"Friis suppose l'adaptation et des polarisations alignées ; sinon on passe au bilan étendu (pertes de polarisation, etc.). Et on est en champ lointain.",r:"VIII. Formule de Friis (espace libre)"},
+{n:"Modèle à 2 raies",t:"short",x:1,q:"h<sub>t</sub> = 15 m, h<sub>r</sub> = 1,5 m, λ = 0,3 m. Distance de rupture d<sub>c</sub> en m (arrondi à l'unité) ?",a:["942","943","942.5","942m","943m"],e:"d<sub>c</sub> = 4π h<sub>t</sub> h<sub>r</sub> / λ = 4π · 22,5 / 0,3 ≈ 942 m.",r:"IX. Modèle à 2 pentes (point de rupture)"},
+{n:"Modèle à 2 raies",t:"single",x:1,q:"Au-delà du point de rupture d<sub>c</sub>, le path loss augmente de :",o:["20 dB/décade","30 dB/décade","40 dB/décade","6 dB/décade"],a:[2],e:"Avant d<sub>c</sub> : espace libre, 20 dB/déc. Après : PL = 40 log d − 20 log h<sub>t</sub> − 20 log h<sub>r</sub> → 40 dB/déc.",r:"IX. Modèle à 2 pentes (point de rupture)"},
+{n:"Modèle à 2 raies",t:"order",x:1,q:"Remettre dans l'ordre la méthode pour trouver une distance max :",o:["Calculer d<sub>c</sub>","Faire une hypothèse : d avant ou après d<sub>c</sub>","Calculer d avec la formule de PL correspondante","Vérifier que d est cohérent avec l'hypothèse"],e:"Sans hypothèse sur d<sub>c</sub>, on ne sait pas quelle formule de PL utiliser ; la vérification finale valide le choix.",r:"IX. Modèle à 2 pentes (point de rupture)"},
+{n:"Modèle à 2 raies",t:"order",x:1,q:"Remettre dans l'ordre la démonstration du PL du modèle à 2 raies :",o:["Écrire E<sub>LOS</sub> et E<sub>GND</sub> (réflexion R = −1)","Hyp. d' ≈ d'' pour les amplitudes → facteur (1 − e<sup>−jβΔ</sup>)","Module : 2|sin(βΔ/2)| → P<sub>tot</sub> = 4 sin²(βΔ/2) P<sub>LOS</sub>","h<sub>t</sub>, h<sub>r</sub> ≪ d → Δ ≈ 2h<sub>t</sub>h<sub>r</sub>/d","Grande distance : sin x ≈ x → PL = 40 log d − 20 log h<sub>t</sub> − 20 log h<sub>r</sub>"],e:"On somme les deux champs, on approxime Δ, puis on linéarise le sinus à grande distance.",r:"IX. Modèle à 2 raies"},
+{n:"Modèle à 2 raies",t:"single",x:1,q:"Pour h<sub>t</sub>, h<sub>r</sub> ≪ d, la différence de marche Δ entre trajet réfléchi et direct vaut environ :",o:["h<sub>t</sub>h<sub>r</sub> / d","2h<sub>t</sub>h<sub>r</sub> / d","(h<sub>t</sub> + h<sub>r</sub>) / d","4πh<sub>t</sub>h<sub>r</sub> / λd"],a:[1],e:"√(d² + (h<sub>t</sub>+h<sub>r</sub>)²) − √(d² + (h<sub>t</sub>−h<sub>r</sub>)²) avec √(1+x) ≈ 1 + x/2 donne 2h<sub>t</sub>h<sub>r</sub>/d.",r:"IX. Modèle à 2 raies"},
+{n:"Bilan de liaison",t:"single",x:1,q:"Bruit et interférence sont connus en dBm. Pour calculer le SINR, il faut :",o:["Additionner N et I directement en dBm","Repasser en linéaire, sommer N + I, puis revenir en dB","Garder le plus grand des deux","Soustraire I à N en dB"],a:[1],e:"SINR = P<sub>r</sub> / (N + I) : une somme de puissances se fait obligatoirement en linéaire.",r:"IX. SINR"},
+{n:"Bilan de liaison",t:"short",x:1,q:"N = −100 dBm et I = −100 dBm. Que vaut N + I en dBm (arrondi) ?",a:["-97","-97dbm"],e:"Deux puissances égales en linéaire → ×2 → +3 dB : −97 dBm (et pas −200 dBm).",r:"IX. SINR"},
+{n:"Doublet (d.e.e.)",t:"multi",x:1,q:"Pour le doublet électrique élémentaire en champ lointain :",o:["Rayonnement maximal à θ = 90°","Rayonnement nul dans l'axe du doublet (θ = 0)","Le champ rayonné décroît en 1/r²","La composante E<sub>r</sub> prédomine"],a:[0,1],e:"Champ lointain : seul le terme en 1/r compte, E<sub>r</sub> est négligeable ; |E| ∝ |sin θ|.",r:"III. Doublet électrique élémentaire (d.e.e.)"},
+{n:"Doublet (d.e.e.)",t:"short",x:1,q:"Dans le vide, combien vaut |E| / |H| en Ω ?",a:["377","120π","120pi","377ω"],e:"η = √(μ<sub>0</sub>/ε<sub>0</sub>) = 120π ≈ 377 Ω.",r:"V. Généralités"},
+{n:"2 d.e.e. colinéaires",t:"single",x:1,q:"Deux d.e.e. colinéaires sur Oz, écart d, déphasage ψ. Module du champ total :",o:["2|E<sub>1</sub>| · |cos((βd cos θ + ψ)/2)|","2|E<sub>1</sub>| · |sin((βd cos θ + ψ)/2)|","|E<sub>1</sub>| · |cos(βd cos θ + ψ)|","2|E<sub>1</sub>| · |cos((βd sin θ + ψ)/2)|"],a:[0],e:"E<sub>tot</sub> = E<sub>1</sub>(1 + e<sup>j(βd cos θ + ψ)</sup>) et |1 + e<sup>jx</sup>| = 2|cos(x/2)|. La différence de marche le long de Oz est d cos θ.",r:"III. Rayonnement d'une antenne réelle"},
+{n:"2 d.e.e. colinéaires",t:"short",x:1,q:"ψ = 0, d = λ/2. À θ = 90°, que vaut |E<sub>tot</sub>| / |E<sub>1</sub>| ?",a:["2"],e:"cos θ = 0 → terme d'interférence |cos 0| = 1 → |E<sub>tot</sub>| = 2|E<sub>1</sub>|.",r:"III. Rayonnement d'une antenne réelle"},
+{n:"2 d.e.e. colinéaires",t:"single",x:1,q:"Si le second doublet est déphasé de ψ = π/2, que devient le diagramme ?",o:["Il est identique","Le lobe principal est dépointé (incliné)","Le rayonnement devient isotrope","Le rayonnement s'annule à θ = 90° seulement"],a:[1],e:"ψ décale le terme d'interférence : même effet que d'incliner l'antenne (cf. TP1).",r:"III. Rayonnement d'une antenne réelle"},
+{n:"Gain et diagramme",t:"short",x:1,q:"Ouverture à −3 dB du doublet (en degrés) ?",a:["90","90°"],e:"sin²θ = 1/2 → θ = 45° et 135° → 90°.",r:"VI. Ouverture à mi-puissance"},
+{n:"Gain et diagramme",t:"multi",x:1,q:"Directivité et gain :",o:["Le gain réalisé est calculé avec la puissance fournie P<sub>f</sub>","La directivité ne tient pas compte des pertes","Sans pertes, gain = directivité","Le gain est toujours supérieur à la directivité"],a:[0,1,2],e:"P<sub>f</sub> → P<sub>a</sub> → P<sub>e</sub> : les pertes font que G ≤ D, égalité sans pertes.",r:"VI. Gain"},
+{n:"Gain et diagramme",t:"single",x:1,q:"Expression du gain à partir de la fonction caractéristique F et de la résistance de rayonnement R<sub>r</sub> :",o:["G = 120 F² / R<sub>r</sub>","G = 30 F² / R<sub>r</sub>","G = R<sub>r</sub> / 120 F²","G = 4π F²"],a:[0],e:"G = 4π F² / ∬F² dΩ et R<sub>r</sub> = (30/π) ∬F² dΩ → G = 120 F² / R<sub>r</sub>.",r:"VI. Gain"},
+{n:"Gain et diagramme",t:"single",x:1,q:"Champ lointain du dipôle λ/2 (I(z) = I<sub>0</sub> cos βz) :",o:["‖E‖ = (60 I<sub>0</sub>/r) |cos((π/2) cos θ) / sin θ|","‖E‖ = (60 I<sub>0</sub>/r) |sin((π/2) cos θ) / cos θ|","‖E‖ = (60π/λr) I<sub>0</sub> |sin θ|","‖E‖ = (120 I<sub>0</sub>/r) |cos θ|"],a:[0],e:"On intègre cos(βz) e<sup>jβz cos θ</sup> sur [−λ/4, λ/4] en écrivant le cos en exponentielles. La 3e option est le d.e.e.",r:"VI. Gain"},
+{n:"Polarisation",t:"single",x:1,q:"E<sub>θ</sub> = A sin(ωt + φ<sub>a</sub>), E<sub>φ</sub> = B sin(ωt + φ<sub>b</sub>). Polarisation circulaire si :",o:["φ<sub>a</sub> = φ<sub>b</sub>","φ<sub>b</sub> = φ<sub>a</sub> + π/2 et A = B","φ<sub>b</sub> = φ<sub>a</sub> + π/2 et A ≠ B","A = B quel que soit le déphasage"],a:[1],e:"Quadrature + même amplitude → module constant qui tourne. En phase → rectiligne ; sinon elliptique.",r:"VI. Polarisation"},
+{n:"Polarisation",t:"short",x:1,q:"Deux polarisations rectilignes à 60° l'une de l'autre. Facteur de pertes L (linéaire) ?",a:["0.25","1/4","25%"],e:"L = cos²α = cos²60° = 1/4 (≈ −6 dB).",r:"VIII. Bilan de liaison étendu"},
+{n:"Théorèmes et rayonnement",t:"single",x:0,q:"Quel théorème justifie le monopôle λ/4 sur plan de masse ?",o:["Réciprocité de Lorentz","Théorème des images","Principe de Babinet","Principe de Huygens-Fresnel"],a:[1],e:"Le plan réflecteur crée une image : monopôle + image ≈ dipôle λ/2, rayonnant dans un demi-espace.",r:"IV. Théorème des images"},
+{n:"Théorèmes et rayonnement",t:"single",x:0,q:"Une fente dans un grand plan de masse est équivalente à l'antenne métallique complémentaire, mais :",o:["avec E et H inversés","avec un gain divisé par 2","seulement en champ proche","avec une polarisation circulaire"],a:[0],e:"Principe de Babinet : écran et ouverture complémentaires, E et H échangés.",r:"IV. Principe de Babinet"},
+{n:"Théorèmes et rayonnement",t:"multi",x:0,q:"Qu'est-ce qui fait rayonner des charges dans un conducteur ?",o:["Une discontinuité (rupture, courbure)","Une structure résonante où les charges oscillent","Des charges à vitesse constante dans un fil droit","Une ligne bifilaire aux brins très proches"],a:[0,1],e:"Il faut une variation de vitesse des charges. Ligne aux brins proches : courants en opposition → champ quasi nul.",r:"II. Mécanisme de rayonnement"},
+{n:"Théorèmes et rayonnement",t:"single",x:0,q:"La réciprocité (connaître l'antenne en émission ⇒ la connaître en réception) s'applique :",o:["À toutes les antennes","Aux antennes passives seulement","Aux antennes actives seulement","Seulement en polarisation circulaire"],a:[1],e:"Réciprocité de Lorentz : valable pour les systèmes passifs.",r:"IV. Réciprocité de Lorentz"},
+{n:"Théorèmes et rayonnement",t:"single",x:0,q:"Pour une onde polarisée TM sur un sol diélectrique, à l'angle de Brewster :",o:["R = −1","R = 0, pas de réflexion","R = 1","R < 0 pour tous les angles"],a:[1],e:"Brewster n'existe qu'en TM. En incidence rasante, R ≈ −1 en TE et TM.",r:"IX. Sol diélectrique quelconque"}
+];
+
+const store={get(){try{return JSON.parse(localStorage.getItem(QUIZ_ID))}catch(e){return null}},set(v){try{localStorage.setItem(QUIZ_ID,JSON.stringify(v))}catch(e){}}};
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+Q.forEach((q,i)=>q.id=i+1);
+function fresh(){
+  const ex=shuffle(Q.filter(q=>q.x).map(q=>q.id)), cu=shuffle(Q.filter(q=>!q.x).map(q=>q.id));
+  const order=[]; let k=0; while(ex.length||cu.length){ if(ex.length&&(k%4!==3||!cu.length)) order.push(ex.shift()); else order.push(cu.shift()); k++ }
+  return {queue:order,failed:[],mastered:[],session:null,n:Q.length};
+}
+let S=store.get(); if(!S||S.n!==Q.length) S=fresh();
+const byId=id=>Q.find(q=>q.id===id);
+const app=document.getElementById("app");
+function nextSession(){
+  const ids=S.failed.slice(0,5); while(ids.length<5&&S.queue.length) ids.push(S.queue.shift());
+  S.failed=S.failed.filter(id=>!ids.includes(id)); S.session=shuffle(ids); store.set(S);
+}
+function render(){
+  updateProgress();
+  if(S.mastered.length===Q.length) return renderDone();
+  if(!S.session||!S.session.length) nextSession();
+  app.innerHTML="";
+  S.session.forEach((id,i)=>app.appendChild(renderQ(byId(id),i)));
+  const b=document.createElement("div"); b.className="center"; b.innerHTML='<button class="btn" id="check">Corriger</button>';
+  app.appendChild(b); document.getElementById("check").onclick=correct;
+}
+function renderQ(q,i){
+  const c=document.createElement("div"); c.className="card"; c.dataset.id=q.id;
+  let h=`<span class="tag">${q.n}</span><span class="kind ${q.x?'ex':'cu'}">${q.x?'examen':'culture'}</span><p class="q">${i+1}. ${q.q}</p>`;
+  if(q.t==="multi") h+='<p class="hint">Plusieurs réponses possibles</p>';
+  if(q.t==="single"||q.t==="multi"){const ty=q.t==="single"?"radio":"checkbox"; q.o.forEach((o,k)=>{h+=`<label class="opt"><input type="${ty}" name="q${q.id}" value="${k}"><span>${o}</span></label>`})}
+  else if(q.t==="short") h+=`<input type="text" name="q${q.id}" placeholder="Ta réponse">`;
+  else if(q.t==="order"){const it=shuffle(q.o.map((o,k)=>({o,k}))); h+='<ul class="order">'+it.map(x=>`<li data-k="${x.k}"><span>${x.o}</span><button type="button" data-d="-1">↑</button><button type="button" data-d="1">↓</button></li>`).join("")+'</ul>'}
+  c.innerHTML=h;
+  c.querySelectorAll(".order button").forEach(btn=>btn.onclick=()=>{const li=btn.parentElement,d=+btn.dataset.d;
+    if(d<0&&li.previousElementSibling) li.parentElement.insertBefore(li,li.previousElementSibling);
+    if(d>0&&li.nextElementSibling) li.parentElement.insertBefore(li.nextElementSibling,li)});
+  return c;
+}
+const norm=s=>String(s).trim().toLowerCase().replace(/\s+/g,"").replace(",",".");
+function isRight(q,card){
+  if(q.t==="single"||q.t==="multi"){const sel=[...card.querySelectorAll("input:checked")].map(x=>+x.value).sort(); return JSON.stringify(sel)===JSON.stringify(q.a.slice().sort())}
+  if(q.t==="short"){const v=norm(card.querySelector("input").value); return q.a.some(a=>norm(a)===v)}
+  if(q.t==="order") return [...card.querySelectorAll("li")].map(li=>+li.dataset.k).every((k,i)=>k===i);
+}
+function correct(){
+  let ok=0;
+  S.session.forEach(id=>{
+    const q=byId(id),card=app.querySelector(`[data-id="${id}"]`),good=isRight(q,card);
+    if(good){ok++; if(!S.mastered.includes(id)) S.mastered.push(id)} else if(!S.failed.includes(id)) S.failed.push(id);
+    card.querySelectorAll("input,button").forEach(x=>x.disabled=true);
+    if(q.t==="single"||q.t==="multi") card.querySelectorAll("label.opt").forEach((l,k)=>{if(q.a.includes(k)) l.classList.add("good"); else if(l.querySelector("input").checked) l.classList.add("bad")});
+    const fb=document.createElement("div"); fb.className="fb "+(good?"ok":"ko");
+    fb.innerHTML=(good?"Juste. ":"Faux. ")+(q.t==="short"&&!good?`Réponse : <b>${q.a[0]}</b>. `:"")+(q.t==="order"&&!good?`Ordre : ${q.o.join(" → ")}. `:"")+q.e+`<span class="ref">À revoir : ${q.r}</span>`;
+    card.appendChild(fb);
+  });
+  const total=S.session.length; S.session=null; store.set(S);
+  const res=document.createElement("div"); res.className="card center";
+  res.innerHTML=`<div class="score">${ok}/${total}</div><p>${ok===total?"Parfait, session suivante débloquée.":"Les questions ratées reviennent dans la prochaine session."}</p><button class="btn" id="next">${ok===total?"Session suivante":"Réessayer"}</button>`;
+  document.getElementById("check").parentElement.replaceWith(res);
+  document.getElementById("next").onclick=()=>{render(); window.scrollTo({top:0,behavior:"smooth"})};
+  updateProgress(); res.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function updateProgress(){
+  const m=S.mastered.length;
+  document.getElementById("prog").style.width=(100*m/Q.length)+"%";
+  document.getElementById("prog-txt").textContent=`${m} / ${Q.length} questions maîtrisées`;
+  const ns=[...new Set(Q.map(q=>q.n))];
+  document.getElementById("notions").innerHTML='<h2>Maîtrise par notion</h2>'+ns.map(n=>{const qs=Q.filter(q=>q.n===n),k=qs.filter(q=>S.mastered.includes(q.id)).length,p=Math.round(100*k/qs.length);
+    return `<div class="nrow"><span>${n}</span><div class="bar"><div style="width:${p}%"></div></div><span>${p}%</span></div>`}).join("");
+}
+function renderDone(){
+  app.innerHTML='<div class="card center"><div class="score">100 %</div><p>Toutes les questions du chapitre sont maîtrisées.</p><button class="btn" id="again">Tout refaire</button></div>';
+  document.getElementById("again").onclick=()=>{S=fresh();store.set(S);render()};
+}
+const rb=document.getElementById("reset");
+rb.onclick=()=>{if(rb.dataset.armed){S=fresh();store.set(S);render();rb.textContent="Recommencer";delete rb.dataset.armed}
+  else{rb.dataset.armed=1;rb.textContent="Confirmer ?";setTimeout(()=>{rb.textContent="Recommencer";delete rb.dataset.armed},3000)}};
+render();
+</script>
+</body>
+</html>
