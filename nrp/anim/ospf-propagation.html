@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSPF — propagation de l'information</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#e7e3dc;
+    --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;
+    --green:#e6f2ea;--green-ink:#2f6b45;--blue:#3d6fa8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:780px;margin:0 auto;padding:18px 16px 28px}
+  h1{font-size:19px;margin:0 0 6px;display:inline-block;background:var(--red);padding:2px 8px;border-radius:4px}
+  h2{font-size:16px;margin:22px 0 4px;display:inline-block;background:var(--orange);padding:1px 8px;border-radius:4px}
+  .sub{color:var(--muted);font-size:14px;margin:4px 0 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
+  svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+  .legend span::before{content:"";display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;background:var(--c)}
+  ol{margin:8px 0 0;padding-left:22px;font-size:15px}
+  ol li{margin:2px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>OSPF — comment l'information se propage</h1>
+
+  <h2>1. Un nouveau routeur arrive : adjacence et synchro de la LSDB</h2>
+  <div class="sub">R1 est déjà dans le réseau (LSDB complète). R2 vient d'être branché sur le même lien.</div>
+  <div class="card" id="d1"></div>
+  <div class="legend"><span style="--c:#3d6fa8">multicast ff02::5</span><span style="--c:#2b2a28">unicast</span><span style="--c:#2f6b45">acquittement</span></div>
+
+  <h2>2. Un routeur annonce un changement : flooding fiable</h2>
+  <div class="sub">Réseau en carré R3–R2–R1–R4–R3, adjacences déjà Full. Le lien de R3 vers un autre réseau tombe.</div>
+  <div class="card" id="d2"></div>
+  <div class="legend"><span style="--c:#2b2a28">LSU (porte la LSA)</span><span style="--c:#2f6b45">LSAck</span></div>
+</div>
+<script>
+const C={ink:"#2b2a28",blue:"#3d6fa8",green:"#2f6b45",muted:"#7a7670",yellow:"#fbf3db",yink:"#8a6d1a",red:"#fbe4e4",rink:"#a33a3a",greenbg:"#e6f2ea"};
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function seq(el,lanes,ev,W=740){
+  const n=lanes.length,m=70,step=(W-2*m)/(n-1),X=k=>m+k*step,top=60,row=40;
+  let y=top+10,body="";
+  const rows=[];
+  ev.forEach(e=>{
+    if(e.t==="msg"){
+      const a=lanes.indexOf(e.f),b=lanes.indexOf(e.to),x1=X(a),x2=X(b),col=e.ack?C.green:e.mc?C.blue:C.ink,dir=x2>x1?1:-1;
+      body+=`<line x1="${x1}" y1="${y}" x2="${x2-dir*6}" y2="${y}" stroke="${col}" stroke-width="2" ${e.dash?'stroke-dasharray="5 4"':''} marker-end="url(#a${e.ack?'g':e.mc?'b':'k'})"/>`;
+      body+=`<text x="${(x1+x2)/2}" y="${y-7}" text-anchor="middle" font-size="13.5" fill="${col}" font-weight="700">${esc(e.l)}</text>`;
+      if(e.sub) body+=`<text x="${(x1+x2)/2}" y="${y+15}" text-anchor="middle" font-size="12" fill="${C.muted}">${esc(e.sub)}</text>`;
+      y+=e.sub?row+12:row;
+    } else if(e.t==="st"){
+      e.k.forEach(([ln,txt])=>{const x=X(lanes.indexOf(ln)),w=txt.length*7.2+16;
+        body+=`<rect x="${x-w/2}" y="${y-13}" width="${w}" height="22" rx="11" fill="${C.greenbg}" stroke="#bcdcc7"/><text x="${x}" y="${y+2}" text-anchor="middle" font-size="12.5" fill="${C.green}">${esc(txt)}</text>`});
+      y+=row-6;
+    } else if(e.t==="box"){
+      const a=lanes.indexOf(e.from),b=lanes.indexOf(e.to??e.from),lines=e.l.split("\n"),h=lines.length*17+12,tw=Math.max(...lines.map(t=>t.length))*6.4+24,cx=(X(a)+X(b))/2,w=Math.max(tw,X(Math.max(a,b))-X(Math.min(a,b))+120);let x1=cx-w/2,x2=cx+w/2;if(x1<6){x2+=6-x1;x1=6}if(x2>W-6){x1-=x2-(W-6);x2=W-6}
+      body+=`<rect x="${x1}" y="${y-14}" width="${x2-x1}" height="${h}" rx="6" fill="${e.red?C.red:C.yellow}" stroke="${e.red?'#efc4c4':'#e6d9ad'}"/>`;
+      lines.forEach((t,i)=>body+=`<text x="${(x1+x2)/2}" y="${y+2+i*17}" text-anchor="middle" font-size="12.5" fill="${e.red?C.rink:C.yink}">${esc(t)}</text>`);
+      y+=h+14;
+    } else if(e.t==="sep"){
+      body+=`<line x1="20" y1="${y}" x2="${W-20}" y2="${y}" stroke="#e7e3dc" stroke-dasharray="3 4"/><text x="24" y="${y-6}" font-size="12" fill="${C.muted}" font-style="italic">${esc(e.l)}</text>`;y+=24;
+    }
+  });
+  const H=y+10;let head="";
+  lanes.forEach((l,k)=>{const x=X(k);head+=`<line x1="${x}" y1="${top-8}" x2="${x}" y2="${H}" stroke="#d9d4cb" stroke-width="1.5"/><rect x="${x-34}" y="14" width="68" height="34" rx="8" fill="#fff" stroke="${C.ink}" stroke-width="1.8"/><text x="${x}" y="36" text-anchor="middle" font-size="17" font-weight="700">${l}</text>`});
+  const mk=(id,c)=>`<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><defs>${mk("ak",C.ink)}${mk("ab",C.blue)}${mk("ag",C.green)}</defs>${head}${body}</svg>`;
+}
+seq(document.getElementById("d1"),["R1","R2"],[
+  {t:"st",k:[["R1","Down"],["R2","Down"]]},
+  {t:"msg",f:"R2",to:"R1",l:"Hello",sub:"vers ff02::5 · router ID R2 · « je vois : personne »",mc:1},
+  {t:"st",k:[["R1","Init"]]},
+  {t:"msg",f:"R1",to:"R2",l:"Hello",sub:"« je vois : R2 »",mc:1},
+  {t:"msg",f:"R2",to:"R1",l:"Hello",sub:"« je vois : R1 »",mc:1},
+  {t:"st",k:[["R1","2-Way"],["R2","2-Way"]]},
+  {t:"box",from:"R1",to:"R2",l:"Communication bidirectionnelle confirmée.\nSur un lien multi-accès : élection du DR / BDR avec les Hello."},
+  {t:"msg",f:"R1",to:"R2",l:"DBD (vide)",sub:"négociation maître / esclave"},
+  {t:"msg",f:"R2",to:"R1",l:"DBD (vide)"},
+  {t:"st",k:[["R1","ExStart"],["R2","ExStart"]]},
+  {t:"msg",f:"R1",to:"R2",l:"DBD",sub:"en-têtes de toutes les LSA de R1 (pas leur contenu)"},
+  {t:"msg",f:"R2",to:"R1",l:"DBD",sub:"en-têtes des LSA de R2"},
+  {t:"st",k:[["R1","Exchange"],["R2","Exchange"]]},
+  {t:"box",from:"R2",l:"R2 compare : il lui manque\npresque toutes les LSA de R1"},
+  {t:"msg",f:"R2",to:"R1",l:"LSR",sub:"« envoie-moi les LSA X, Y, Z »"},
+  {t:"st",k:[["R2","Loading"]]},
+  {t:"msg",f:"R1",to:"R2",l:"LSU",sub:"LSA X, Y, Z complètes"},
+  {t:"msg",f:"R2",to:"R1",l:"LSAck",sub:"X, Y, Z bien reçues",ack:1},
+  {t:"st",k:[["R1","Full"],["R2","Full"]]},
+  {t:"box",from:"R1",to:"R2",l:"LSDB identiques → chacun fait Dijkstra → RIB → FIB.\nPuis R1 et R2 émettent une nouvelle Router-LSA (nouveau lien)\nqu'ils floodent dans tout le réseau → voir diagramme 2."},
+  {t:"sep",l:"en continu"},
+  {t:"msg",f:"R1",to:"R2",l:"Hello",sub:"toutes les 10 s (Cisco) · sinon après 40 s (dead interval) : voisin mort",mc:1,dash:1},
+]);
+seq(document.getElementById("d2"),["R3","R2","R1","R4"],[
+  {t:"box",from:"R3",l:"R3 détecte la panne\n(perte du signal ou dead interval)\n→ nouvelle Router-LSA, seq n+1",red:1},
+  {t:"msg",f:"R3",to:"R2",l:"LSU [LSA R3, seq n+1]"},
+  {t:"msg",f:"R2",to:"R3",l:"LSAck",ack:1},
+  {t:"sep",l:"en parallèle, R3 l'envoie aussi à R4"},
+  {t:"msg",f:"R3",to:"R4",l:"LSU [LSA R3, seq n+1]"},
+  {t:"msg",f:"R4",to:"R3",l:"LSAck",ack:1},
+  {t:"box",from:"R2",l:"seq n+1 > n dans ma LSDB\n→ plus récente : j'installe\n+ je repropage (sauf vers R3)"},
+  {t:"box",from:"R4",l:"seq n+1 > n → j'installe\n+ je repropage (sauf vers R3)"},
+  {t:"msg",f:"R2",to:"R1",l:"LSU [LSA R3, seq n+1]"},
+  {t:"msg",f:"R1",to:"R2",l:"LSAck",ack:1},
+  {t:"box",from:"R1",l:"nouvelle → j'installe\net je repropage vers R4"},
+  {t:"msg",f:"R4",to:"R1",l:"LSU [LSA R3, seq n+1]",sub:"arrive par l'autre côté"},
+  {t:"box",from:"R1",l:"même seq que ma LSDB → doublon :\nj'acquitte, je ne repropage pas"},
+  {t:"msg",f:"R1",to:"R4",l:"LSAck",ack:1},
+  {t:"box",from:"R3",to:"R4",l:"Chaque routeur, dès que sa LSDB change : Dijkstra → RIB → FIB.\nPas d'Ack reçu à temps → le LSU est renvoyé (flooding fiable).\nSur un lien multi-accès : LSU vers le DR (ff02::6), le DR repropage à tous (ff02::5)."}
+]);
+</script>
+</body>
+</html>

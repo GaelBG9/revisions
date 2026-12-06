@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSPF — microboucle</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#e7e3dc;
+    --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--green:#e6f2ea;--green-ink:#2f6b45;--blue:#3d6fa8;--yellow:#fbf3db;--yellow-ink:#8a6d1a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:780px;margin:0 auto;padding:18px 16px 28px}
+  h1{font-size:19px;margin:0 0 6px;display:inline-block;background:var(--red);padding:2px 8px;border-radius:4px}
+  .sub{color:var(--muted);font-size:14px;margin:4px 0 12px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:10px 0;display:grid;grid-template-columns:1.25fr 1fr;align-items:center}
+  .panel h2{font-size:15px;margin:0 0 6px;display:inline-block;padding:1px 8px;border-radius:4px;background:var(--orange)}
+  .panel.bad{border-color:#efc4c4}
+  .panel.bad h2{background:var(--red);color:var(--red-ink)}
+  .txt{padding:10px 14px 12px 4px;font-size:14.5px}
+  .txt p{margin:4px 0}
+  svg{display:block;width:100%;height:auto}
+  .key{background:var(--orange);padding:0 4px;border-radius:3px}
+  @media (max-width:600px){.panel{grid-template-columns:1fr}.txt{padding:0 14px 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Microboucle pendant la convergence OSPF</h1>
+  <div class="sub">Réseau des annales, destination <b>D</b>. Flèches = next hop vers D dans la FIB de chaque routeur. <span style="color:#3d6fa8">Bleu</span> = FIB à jour, <span style="color:#8a6d1a">jaune</span> = FIB pas encore à jour.</div>
+  <div id="p"></div>
+</div>
+<script>
+const N={S:[45,170],R1:[150,170],R2:[150,60],R3:[300,60],R4:[300,170],D:[410,115]};
+const L=[["S","R1",1000],["R1","R2",3],["R2","R3",3],["R1","R4",10],["R3","R4",3],["R4","D",3],["R3","D",6]];
+function svg(nh,opt){
+  let s=`<svg viewBox="0 0 450 230"><defs>
+  <marker id="m${opt.id}b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3d6fa8"/></marker>
+  <marker id="m${opt.id}y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9a227"/></marker></defs>`;
+  L.forEach(([a,b,c])=>{const [x1,y1]=N[a],[x2,y2]=N[b],dn=opt.down&&a==="R2"&&b==="R3";
+    s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${dn?'#a33a3a':'#cfc9bf'}" stroke-width="3" ${dn?'stroke-dasharray="5 5"':''}/>`;
+    const mx=(x1+x2)/2,my=(y1+y2)/2;s+=`<rect x="${mx-15}" y="${my-10}" width="30" height="18" rx="4" fill="#fbfaf8" stroke="#e7e3dc"/><text x="${mx}" y="${my+3}" font-size="11.5" text-anchor="middle">${c}</text>`;
+    if(dn)s+=`<text x="${mx}" y="${my-16}" font-size="22" fill="#a33a3a" text-anchor="middle" font-weight="700">✕</text>`});
+  nh.forEach(([a,b,col])=>{const [x1,y1]=N[a],[x2,y2]=N[b],dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d,off=a<b?7:-7,px=-uy*off,py=ux*off;
+    const c=col==="y"?"#c9a227":"#3d6fa8";
+    s+=`<line x1="${x1+ux*22+px}" y1="${y1+uy*22+py}" x2="${x2-ux*24+px}" y2="${y2-uy*24+py}" stroke="${c}" stroke-width="3.5" marker-end="url(#m${opt.id}${col})"/>`});
+  Object.entries(N).forEach(([k,[x,y]])=>{const hl=opt.hl&&opt.hl[k];
+    s+=`<circle cx="${x}" cy="${y}" r="19" fill="${hl==='y'?'#fbf3db':hl==='b'?'#e3ecf6':k==='D'?'#fbecdd':'#fff'}" stroke="#2b2a28" stroke-width="1.8"/><text x="${x}" y="${y+1}" font-size="14" font-weight="700" text-anchor="middle" dominant-baseline="central">${k}</text>`});
+  if(opt.loop){
+    s+=`<path id="lp${opt.id}" d="M 162 152 L 162 78 M 138 78 L 138 152" fill="none"/>`;
+    s+=`<circle r="6" fill="#a33a3a"><animateMotion dur="1.4s" repeatCount="indefinite" path="M 45 170 L 150 170 L 150 60 L 150 170 L 150 60 L 150 170 L 150 60 L 150 170" keyPoints="0;0.27;0.4;0.53;0.67;0.8;0.93;1" keyTimes="0;0.2;0.32;0.44;0.56;0.68;0.84;1" calcMode="linear"/></circle>`;
+    s+=`<text x="88" y="118" font-size="13" fill="#a33a3a" font-weight="700" text-anchor="middle">boucle</text><text x="88" y="134" font-size="13" fill="#a33a3a" font-weight="700" text-anchor="middle">R1 ↔ R2</text>`;
+  }
+  if(opt.pkt){
+    s+=`<circle r="6" fill="#2f6b45"><animateMotion dur="2.6s" repeatCount="indefinite" path="${opt.pkt}"/></circle>`;
+  }
+  return s+"</svg>";
+}
+const P=[
+ {h:"1. Avant la panne",nh:[["S","R1","b"],["R1","R2","b"],["R2","R3","b"],["R3","D","b"],["R4","D","b"]],pkt:"M 45 170 L 150 170 L 150 60 L 300 60 L 410 115",
+  t:"<p>Chemin S → D : S–R1–R2–R3–D, coût <b>1012</b> (ex æquo avec S–R1–R2–R3–R4–D, ECMP). R1 passe par <b>R2</b> (12 &lt; 13 via R4).</p>"},
+ {h:"2. Panne R2–R3 : R2 déjà à jour, R1 pas encore",bad:1,down:1,loop:1,hl:{R2:"b",R1:"y"},nh:[["S","R1","y"],["R1","R2","y"],["R2","R1","b"],["R3","D","b"],["R4","D","b"]],
+  t:"<p>R2 est collé à la panne : il la détecte, refait Dijkstra et met sa FIB à jour <b>en premier</b> → nouveau next hop <b>R1</b> (3 + 10 + 3 = 16).</p><p>R1 n'a pas encore reçu / traité la LSA → il envoie toujours vers <b>R2</b>.</p><p><span class='key'>Les paquets font R1 → R2 → R1 → …</span> jusqu'à la mise à jour de R1 (ou TTL = 0).</p>"},
+ {h:"3. Convergence terminée",down:1,hl:{R1:"b",R2:"b"},nh:[["S","R1","b"],["R1","R4","b"],["R2","R1","b"],["R3","D","b"],["R4","D","b"]],pkt:"M 45 170 L 150 170 L 300 170 L 410 115",
+  t:"<p>R1 a reçu la LSA de R2/R3 → Dijkstra → next hop <b>R4</b>. La boucle disparaît.</p><p>Nouveau chemin : S–R1–R4–D, coût <b>1013</b>.</p>"},
+ {h:"Pourquoi ? Comment la trouver ?",isTable:1,
+  t:"<p>Cause : les FIB <b>ne sont pas mises à jour en même temps</b> (détection, flooding, SPF, FIB à des instants différents). Un routeur à jour renvoie vers un routeur pas à jour, qui renvoie vers le premier.</p><p>Méthode : next hop <b>avant</b> et <b>après</b> pour chaque routeur, puis chercher un cycle en mélangeant les deux.</p>"}
+];
+document.getElementById("p").innerHTML=P.map((p,k)=>p.isTable
+ ?`<div class="panel"><div style="padding:12px 16px"><table style="border-collapse:collapse;font-size:14.5px;width:100%">
+   <tr><th style="text-align:left;border-bottom:1px solid #e7e3dc;padding:3px 8px">Routeur</th><th style="border-bottom:1px solid #e7e3dc;padding:3px 8px">avant</th><th style="border-bottom:1px solid #e7e3dc;padding:3px 8px">après</th></tr>
+   <tr><td style="padding:3px 8px"><b>R1</b></td><td style="text-align:center;color:#a33a3a"><b>R2</b></td><td style="text-align:center">R4</td></tr>
+   <tr><td style="padding:3px 8px"><b>R2</b></td><td style="text-align:center">R3</td><td style="text-align:center;color:#a33a3a"><b>R1</b></td></tr>
+   <tr><td style="padding:3px 8px">R3</td><td style="text-align:center">D</td><td style="text-align:center">D</td></tr>
+   <tr><td style="padding:3px 8px">R4</td><td style="text-align:center">D</td><td style="text-align:center">D</td></tr></table>
+   <p style="font-size:13.5px;color:#a33a3a;margin:6px 0 0">Ancien de R1 (→ R2) + nouveau de R2 (→ R1) = cycle → seule boucle possible.</p></div><div class="txt"><h2>${p.h}</h2>${p.t}</div></div>`
+ :`<div class="panel ${p.bad?'bad':''}">${svg(p.nh,{id:k,down:p.down,loop:p.loop,hl:p.hl,pkt:p.pkt})}<div class="txt"><h2>${p.h}</h2>${p.t}</div></div>`).join("");
+</script>
+</body>
+</html>
