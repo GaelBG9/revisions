@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCM — Programmation C</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#e7e3dc;
+    --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;
+    --green:#e6f2ea;--green-ink:#2f6b45;--grey:#efede9;--grey-ink:#5f5b55}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 40px}
+  h1{font-size:22px;margin:0 0 4px;display:inline-block;background:var(--red);padding:2px 8px;border-radius:4px}
+  .sub{color:var(--muted);font-size:14px;margin:6px 0 20px}
+  .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+  .bar>div{height:100%;background:var(--green-ink);transition:width .4s}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;font-size:14px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:14px 0}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--yellow);color:var(--yellow-ink);margin-bottom:8px}
+  .kind{font-size:12px;padding:1px 8px;border-radius:10px;margin-left:4px}
+  .kind.ex{background:var(--red);color:var(--red-ink);font-weight:700}
+  .kind.cu{background:var(--grey);color:var(--grey-ink)}
+  .q{font-weight:600;margin:0 0 10px}
+  .hint{font-size:13px;color:var(--muted);font-style:italic;margin:-6px 0 10px}
+  label.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin:6px 0;cursor:pointer}
+  label.opt:hover{background:#faf8f4}
+  label.opt input{margin-top:4px}
+  label.opt.good{background:var(--green);border-color:#bcdcc7}
+  label.opt.bad{background:var(--red);border-color:#efc4c4}
+  input[type=text]{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+  .order{padding:0;margin:0}
+  .order li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;margin:6px 0;list-style:none;background:#fff}
+  .order button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:4px;cursor:pointer;padding:0 7px}
+  .order span{flex:1}
+  .fb{margin-top:12px;padding:10px 12px;border-radius:6px;font-size:15px}
+  .fb.ok{background:var(--green);color:var(--green-ink)}
+  .fb.ko{background:var(--red);color:var(--red-ink)}
+  .fb .ref{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+  .btn{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:10px 18px;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .center{text-align:center}
+  .score{font-size:40px;font-weight:700;margin:6px 0}
+  .notions{margin-top:26px}
+  .notions h2{font-size:16px;background:var(--orange);display:inline-block;padding:1px 8px;border-radius:4px}
+  .nrow{display:grid;grid-template-columns:1fr 120px 38px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+  .nrow .bar{height:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Programmation C</h1>
+  <div class="sub">CRO — sessions de 5 questions. 5/5 pour passer à la suite ; les erreurs reviennent.</div>
+  <div class="head"><span id="prog-txt"></span><button class="btn light" id="reset" style="padding:3px 10px;font-size:13px">Recommencer</button></div>
+  <div class="bar"><div id="prog"></div></div>
+  <div id="app"></div>
+  <div class="notions" id="notions"></div>
+</div>
+<script>
+const QUIZ_ID = "cro-programmation-c";
+// n: notion, t: single|multi|short|order, x: 1 examen / 0 culture, q: question, o: options, a: bonnes réponses (indices, ou textes pour short), e: explication, r: section à revoir
+const Q = [
+{n:"Compilation",t:"single",x:1,q:"Qu'est-ce qu'un fichier objet (.o) ?",o:["Le code machine d'un seul fichier .c, avec des appels externes non résolus","Un exécutable auquel il manque seulement les bibliothèques système","Le fichier .c après passage du préprocesseur","Un fichier qui contient les prototypes des fonctions"],a:[0],e:"Le .o n'est pas exécutable : les appels vers d'autres fichiers ou bibliothèques ne sont résolus qu'à l'édition de liens.",r:"I. Chaîne de compilation"},
+{n:"Compilation",t:"order",x:1,q:"Remets la chaîne de production d'un exécutable dans l'ordre.",o:["ex.c (source)","Compilateur","ex.o (fichier objet)","Éditeur de liens (+ bibliothèques)","ex (exécutable)"],e:"Compilation : .c → .o ; édition de liens : tous les .o + bibliothèques → exécutable.",r:"I. Chaîne de compilation"},
+{n:"Compilation",t:"multi",x:1,q:"Pour appeler factorielle (définie dans fact.c) depuis main.c, il faut :",o:["#include \"fact.h\" dans main.c, pour que le prototype soit connu à la compilation","qu'un des .o liés contienne le code de factorielle","recompiler fact.c chaque fois que main.c change","écrire #include &lt;fact.h&gt; avec des chevrons"],a:[0,1],e:"Compilation : le prototype doit être connu (le .h). Édition de liens : le code doit être dans un des .o. Les chevrons sont pour les bibliothèques système.",r:"I. Fichiers .h et compilation séparée"},
+{n:"Compilation",t:"short",x:1,q:"Quelle option de gcc compile un .c en .o sans faire l'édition de liens ?",a:["-c"],e:"gcc -c ex.c -o ex.o : compilation seule.",r:"I. Chaîne de compilation"},
+{n:"Makefile",t:"multi",x:1,q:"Dans un Makefile, quelles affirmations sont vraies ?",o:["La ligne de commande d'une règle commence par une tabulation","make réalise la première cible du fichier (souvent all)","Un .o dépend de son .c et des .h que ce .c inclut","make refait toutes les cibles à chaque appel"],a:[0,1,2],e:"make ne refait une cible que si une de ses dépendances est plus récente.",r:"I. Makefile"},
+{n:"Makefile",t:"single",x:1,q:"main.c inclut liste.h et arbre.h. Quelle est la bonne ligne de dépendances pour main.o ?",o:["main.o: main.c liste.h arbre.h","main.o: main.c liste.o arbre.o","main.o: main.c liste.c arbre.c","main: main.c liste.h arbre.h"],a:[0],e:"Un .o dépend de son .c et des .h inclus ; les .o des modules sont des dépendances de l'exécutable main, pas de main.o.",r:"I. Makefile"},
+{n:"Makefile",t:"single",x:0,q:"Quel est l'intérêt de la compilation séparée ?",o:["On ne recompile que le .c modifié, puis on refait l'édition de liens","Le programme s'exécute plus vite","On n'a plus besoin de fichiers .h","On évite l'édition de liens"],a:[0],e:"Gain de temps de compilation : les autres .o sont réutilisés tels quels.",r:"I. Fichiers .h et compilation séparée"},
+{n:"Bases du langage",t:"short",x:1,q:"Quelle expression C donne le dernier chiffre d'un entier n ?",a:["n%10","n % 10"],e:"% = modulo ; n / 10 enlève ce dernier chiffre (base de miroir).",r:"II. Opérateurs et structures de contrôle"},
+{n:"Bases du langage",t:"short",x:1,q:"int n = 10278; int res = 0; while (n != 0) { res = 10*res + n%10; n = n/10; } — que vaut res ?",a:["87201"],e:"C'est la fonction miroir : on retire le dernier chiffre de n et on l'ajoute à droite de res.",r:"II. Opérateurs et structures de contrôle"},
+{n:"Bases du langage",t:"multi",x:1,q:"Pour écrire int premierQ(int n), quelles affirmations sont vraies ?",o:["Si n &lt; 2 → renvoyer 0 (1 n'est pas premier)","S'il existe i entre 2 et √n avec n % i == 0 → n n'est pas premier","Il suffit de tester i = 2","On renvoie un int 0/1 car C n'a pas de booléen"],a:[0,1,3],e:"Un seul diviseur entre 2 et √n suffit pour conclure ; tester seulement 2 rate 9, 15, 25…",r:"II. Opérateurs et structures de contrôle"},
+{n:"Bases du langage",t:"single",x:1,q:"Que fait if (a = 1) { ... } ?",o:["Affecte 1 à a ; la condition est toujours vraie","Compare a à 1","Provoque une erreur de compilation","La condition est toujours fausse"],a:[0],e:"= est une affectation, sa valeur est 1 donc vraie. La comparaison s'écrit ==.",r:"II. Opérateurs et structures de contrôle"},
+{n:"Bases du langage",t:"short",x:1,q:"void increment(int arg) { arg = arg + 1; } — avec int i = 3; increment(i); que vaut i ensuite ?",a:["3"],e:"Passage par valeur : la fonction modifie une copie, i ne change pas.",r:"II. Fonctions et passage par valeur"},
+{n:"Bases du langage",t:"single",x:1,q:"Pour le coefficient binomial récursif, (n k) vaut 1 quand :",o:["k = 0 ou k = n","k = 1","n = 0 seulement","k &gt; n"],a:[0],e:"Ce sont les cas de base ; sinon (n k) = (n−1 k−1) + (n−1 k), double récursion.",r:"II. Récursivité"},
+{n:"Tableaux et chaînes",t:"single",x:1,q:"Dans minTableau(int tab[], int N), comment initialiser min ?",o:["min = tab[0]","min = 0","min = tab[N]","min = -1"],a:[0],e:"Avec min = 0, un tableau de valeurs toutes positives renverrait 0 à tort ; tab[N] est hors du tableau.",r:"II. Tableaux"},
+{n:"Tableaux et chaînes",t:"multi",x:1,q:"Un fou est en (3,4) sur un échiquier 8×8. Quelles cases sont sur ses diagonales ?",o:["(2,5)","(5,6)","(4,4)","(0,7)"],a:[0,1,3],e:"Diagonales : i+j = 7 ((2,5), (0,7)) ou i−j = −1 ((5,6)). (4,4) est sur la même colonne, pas une diagonale.",r:"II. Tableaux"},
+{n:"Tableaux et chaînes",t:"short",x:1,q:"char ch[80] : combien de caractères utiles au maximum peut contenir la chaîne ?",a:["79"],e:"Une case est réservée au '\\0' final.",r:"II. Chaînes de caractères"},
+{n:"Tableaux et chaînes",t:"single",x:1,q:"Dans prodMat, pourquoi écrire C[i][j] = 0 avant la boucle sur k ?",o:["C peut contenir n'importe quelles valeurs au départ","Pour libérer la mémoire de C","C'est obligatoire syntaxiquement","Pour que k commence à 0"],a:[0],e:"On accumule C[i][j] += A[i][k]*B[k][j] : il faut partir de 0.",r:"II. Tableaux"},
+{n:"Tableaux et chaînes",t:"single",x:1,q:"A est N×P et B est P×M. Taille de C = A×B et bornes de k ?",o:["N×M, k de 0 à P−1","N×P, k de 0 à M−1","P×P, k de 0 à N−1","M×N, k de 0 à P"],a:[0],e:"c<sub>ij</sub> = Σ<sub>k</sub> a<sub>ik</sub> b<sub>kj</sub> : k parcourt les colonnes de A = lignes de B (P valeurs).",r:"II. Tableaux"},
+{n:"Pointeurs",t:"short",x:1,q:"int i = 3; int *p = &i; *p = 5; — que vaut i ?",a:["5"],e:"p contient l'adresse de i ; *p = 5 écrit dans la case de i.",r:"III. Pointeurs"},
+{n:"Pointeurs",t:"multi",x:1,q:"Quelles affirmations sont vraies ?",o:["*p1 = *p2 copie la valeur pointée","p1 = p2 copie l'adresse","*(p+i) équivaut à p[i]","p-&gt;champ équivaut à *p.champ"],a:[0,1,2],e:"p-&gt;champ équivaut à (*p).champ ; sans parenthèses, *p.champ est faux.",r:"III. Pointeurs"},
+{n:"Pointeurs",t:"single",x:1,q:"Quelle version permet à une fonction d'incrémenter la variable i de l'appelant ?",o:["void inc(int *a){ *a = *a + 1; } appelée inc(&i)","void inc(int a){ a = a + 1; } appelée inc(&i)","void inc(int *a){ a = a + 1; } appelée inc(&i)","void inc(int a){ a++; } appelée inc(i)"],a:[0],e:"On passe l'adresse et on modifie la case pointée (*a), pas le pointeur lui-même.",r:"III. Passage « par référence »"},
+{n:"Allocation dynamique",t:"single",x:1,q:"int *tabEntierPair(int n) doit renvoyer un tableau de n int. Comment le créer ?",o:["int *res = (int *)malloc(n * sizeof(int));","int res[n]; puis return res;","int *res = malloc(n);","int *res = (int *)malloc(sizeof(n));"],a:[0],e:"Un tableau local disparaît à la fin de la fonction ; malloc alloue dans le tas, en octets, d'où n * sizeof(int).",r:"III. Allocation dynamique"},
+{n:"Allocation dynamique",t:"order",x:1,q:"Remets dans l'ordre l'allocation d'une matrice dynamique int ** de n lignes et m colonnes.",o:["M = (int **)malloc(n * sizeof(int *))","Pour chaque i : M[i] = (int *)malloc(m * sizeof(int))","Remplir M[i][j]","return M"],e:"D'abord le tableau de pointeurs de lignes, puis chaque ligne.",r:"III. Matrices dynamiques (int **)"},
+{n:"Allocation dynamique",t:"single",x:1,q:"Dans distance2(GRAPHE g, int x), à quoi sert le tableau mark ?",o:["À ne pas afficher deux fois le même nœud","À stocker le poids des arcs","À remplacer la matrice d'adjacence","À marquer les nœuds supprimés"],a:[0],e:"Un nœud peut être atteint par plusieurs chemins (distance 1 et 2) : mark[j] = 1 dès qu'il est affiché.",r:"III. Matrices dynamiques (int **)"},
+{n:"Listes chaînées",t:"multi",x:1,q:"Quelles affirmations sur les listes chaînées sont vraies ?",o:["La liste vide vaut NULL","Le dernier élément a suivant = NULL","On accède directement au i-ème élément comme dans un tableau","freeList prend un LISTE * pour pouvoir remettre la liste à NULL"],a:[0,1,3],e:"Pas d'accès direct : il faut parcourir depuis la tête.",r:"IV. Listes chaînées"},
+{n:"Listes chaînées",t:"single",x:1,q:"Dans appendList(LISTE l, int v) récursif, que renvoie-t-on si l == NULL ?",o:["newList(v)","NULL","l","exit(-1)"],a:[0],e:"Cas de base : ajouter à une liste vide donne une liste à un élément ; sinon l-&gt;suivant = appendList(l-&gt;suivant, v) et return l.",r:"IV. Listes chaînées"},
+{n:"Listes chaînées",t:"single",x:1,q:"Dans insertionTriee2(LISTE *pl, int v), quel est l'appel récursif correct vers la suite de la liste ?",o:["insertionTriee2(&((*pl)-&gt;suivant), v)","insertionTriee2((*pl)-&gt;suivant, v)","insertionTriee2(pl-&gt;suivant, v)","insertionTriee2(*pl-&gt;suivant, v)"],a:[0],e:"La fonction attend un pointeur vers une liste : on passe l'adresse du champ suivant.",r:"IV. Modifier une liste : deux méthodes"},
+{n:"Arbres",t:"short",x:1,q:"Quelle est la profondeur d'un arbre réduit à une seule feuille ?",a:["0"],e:"Profondeur = nb max de liens racine → feuille. Arbre vide : −1.",r:"IV. Arbres binaires"},
+{n:"Arbres",t:"single",x:1,q:"Pourquoi rechercheTas explore-t-il les deux sous-arbres, alors que rechercheABR n'en explore qu'un ?",o:["Dans un tas, on sait seulement que le nœud ≥ ses fils, rien sur gauche/droite","Un tas est toujours plus profond","Un ABR n'a pas de fils droit","Pour équilibrer le tas"],a:[0],e:"L'ABR est trié (gauche ≤ nœud ≤ droite) : on sait de quel côté chercher.",r:"IV. Arbres binaires"},
+{n:"Arbres",t:"order",x:1,q:"Remets dans l'ordre les étapes de insertionTas(a, v).",o:["Si a == NULL → créer un nœud avec v","Si v &gt; a-&gt;val → échanger v et la valeur de la racine","Insérer récursivement v (éventuellement l'ancienne racine) dans un fils","Renvoyer a"],e:"La plus grande valeur reste à la racine, la plus petite descend.",r:"IV. Arbres binaires"}
+];
+
+const store={get(){try{return JSON.parse(localStorage.getItem(QUIZ_ID))}catch(e){return null}},set(v){try{localStorage.setItem(QUIZ_ID,JSON.stringify(v))}catch(e){}}};
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+Q.forEach((q,i)=>q.id=i+1);
+function fresh(){
+  const ex=shuffle(Q.filter(q=>q.x).map(q=>q.id)), cu=shuffle(Q.filter(q=>!q.x).map(q=>q.id));
+  const order=[]; let k=0; while(ex.length||cu.length){ if(ex.length&&(k%4!==3||!cu.length)) order.push(ex.shift()); else order.push(cu.shift()); k++ }
+  return {queue:order,failed:[],mastered:[],session:null,n:Q.length};
+}
+let S=store.get(); if(!S||S.n!==Q.length) S=fresh();
+const byId=id=>Q.find(q=>q.id===id);
+const app=document.getElementById("app");
+function nextSession(){
+  const ids=S.failed.slice(0,5); while(ids.length<5&&S.queue.length) ids.push(S.queue.shift());
+  S.failed=S.failed.filter(id=>!ids.includes(id)); S.session=shuffle(ids); store.set(S);
+}
+function render(){
+  updateProgress();
+  if(S.mastered.length===Q.length) return renderDone();
+  if(!S.session||!S.session.length) nextSession();
+  app.innerHTML="";
+  S.session.forEach((id,i)=>app.appendChild(renderQ(byId(id),i)));
+  const b=document.createElement("div"); b.className="center"; b.innerHTML='<button class="btn" id="check">Corriger</button>';
+  app.appendChild(b); document.getElementById("check").onclick=correct;
+}
+function renderQ(q,i){
+  const c=document.createElement("div"); c.className="card"; c.dataset.id=q.id;
+  let h=`<span class="tag">${q.n}</span><span class="kind ${q.x?'ex':'cu'}">${q.x?'examen':'culture'}</span><p class="q">${i+1}. ${q.q}</p>`;
+  if(q.t==="multi") h+='<p class="hint">Plusieurs réponses possibles</p>';
+  if(q.t==="single"||q.t==="multi"){const ty=q.t==="single"?"radio":"checkbox"; q.o.forEach((o,k)=>{h+=`<label class="opt"><input type="${ty}" name="q${q.id}" value="${k}"><span>${o}</span></label>`})}
+  else if(q.t==="short") h+=`<input type="text" name="q${q.id}" placeholder="Ta réponse">`;
+  else if(q.t==="order"){const it=shuffle(q.o.map((o,k)=>({o,k}))); h+='<ul class="order">'+it.map(x=>`<li data-k="${x.k}"><span>${x.o}</span><button type="button" data-d="-1">↑</button><button type="button" data-d="1">↓</button></li>`).join("")+'</ul>'}
+  c.innerHTML=h;
+  c.querySelectorAll(".order button").forEach(btn=>btn.onclick=()=>{const li=btn.parentElement,d=+btn.dataset.d;
+    if(d<0&&li.previousElementSibling) li.parentElement.insertBefore(li,li.previousElementSibling);
+    if(d>0&&li.nextElementSibling) li.parentElement.insertBefore(li.nextElementSibling,li)});
+  return c;
+}
+const norm=s=>String(s).trim().toLowerCase().replace(/\s+/g,"").replace(",",".");
+function isRight(q,card){
+  if(q.t==="single"||q.t==="multi"){const sel=[...card.querySelectorAll("input:checked")].map(x=>+x.value).sort(); return JSON.stringify(sel)===JSON.stringify(q.a.slice().sort())}
+  if(q.t==="short"){const v=norm(card.querySelector("input").value); return q.a.some(a=>norm(a)===v)}
+  if(q.t==="order") return [...card.querySelectorAll("li")].map(li=>+li.dataset.k).every((k,i)=>k===i);
+}
+function correct(){
+  let ok=0;
+  S.session.forEach(id=>{
+    const q=byId(id),card=app.querySelector(`[data-id="${id}"]`),good=isRight(q,card);
+    if(good){ok++; if(!S.mastered.includes(id)) S.mastered.push(id)} else if(!S.failed.includes(id)) S.failed.push(id);
+    card.querySelectorAll("input,button").forEach(x=>x.disabled=true);
+    if(q.t==="single"||q.t==="multi") card.querySelectorAll("label.opt").forEach((l,k)=>{if(q.a.includes(k)) l.classList.add("good"); else if(l.querySelector("input").checked) l.classList.add("bad")});
+    const fb=document.createElement("div"); fb.className="fb "+(good?"ok":"ko");
+    fb.innerHTML=(good?"Juste. ":"Faux. ")+(q.t==="short"&&!good?`Réponse : <b>${q.a[0]}</b>. `:"")+(q.t==="order"&&!good?`Ordre : ${q.o.join(" → ")}. `:"")+q.e+`<span class="ref">À revoir : ${q.r}</span>`;
+    card.appendChild(fb);
+  });
+  const total=S.session.length; S.session=null; store.set(S);
+  const res=document.createElement("div"); res.className="card center";
+  res.innerHTML=`<div class="score">${ok}/${total}</div><p>${ok===total?"Parfait, session suivante débloquée.":"Les questions ratées reviennent dans la prochaine session."}</p><button class="btn" id="next">${ok===total?"Session suivante":"Réessayer"}</button>`;
+  document.getElementById("check").parentElement.replaceWith(res);
+  document.getElementById("next").onclick=()=>{render(); window.scrollTo({top:0,behavior:"smooth"})};
+  updateProgress(); res.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function updateProgress(){
+  const m=S.mastered.length;
+  document.getElementById("prog").style.width=(100*m/Q.length)+"%";
+  document.getElementById("prog-txt").textContent=`${m} / ${Q.length} questions maîtrisées`;
+  const ns=[...new Set(Q.map(q=>q.n))];
+  document.getElementById("notions").innerHTML='<h2>Maîtrise par notion</h2>'+ns.map(n=>{const qs=Q.filter(q=>q.n===n),k=qs.filter(q=>S.mastered.includes(q.id)).length,p=Math.round(100*k/qs.length);
+    return `<div class="nrow"><span>${n}</span><div class="bar"><div style="width:${p}%"></div></div><span>${p}%</span></div>`}).join("");
+}
+function renderDone(){
+  app.innerHTML='<div class="card center"><div class="score">100 %</div><p>Toutes les questions du chapitre sont maîtrisées.</p><button class="btn" id="again">Tout refaire</button></div>';
+  document.getElementById("again").onclick=()=>{S=fresh();store.set(S);render()};
+}
+const rb=document.getElementById("reset");
+rb.onclick=()=>{if(rb.dataset.armed){S=fresh();store.set(S);render();rb.textContent="Recommencer";delete rb.dataset.armed}
+  else{rb.dataset.armed=1;rb.textContent="Confirmer ?";setTimeout(()=>{rb.textContent="Recommencer";delete rb.dataset.armed},3000)}};
+render();
+</script>
+</body>
+</html>
