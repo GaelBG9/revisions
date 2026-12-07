@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BGP — next hop du lien externe et AS 7007</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#d9d4cb;--red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;--green:#e6f2ea;--green-ink:#2f6b45}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:780px;margin:0 auto;padding:18px 16px 24px}
+  .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  h1{font-size:19px;margin:0 8px 0 0;background:var(--red);padding:2px 8px;border-radius:4px}
+  .tab{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 12px;cursor:pointer}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stage{background:var(--card);border:1px solid #e7e3dc;border-radius:8px}
+  svg{display:block;width:100%;height:auto}
+  .edge{stroke:#cfc9bf;stroke-width:3;transition:stroke .3s,stroke-width .3s}
+  .edge.shared{stroke:#534AB7;stroke-width:6}
+  .edge.spt{stroke:#2f6b45;stroke-width:6}
+  .edge.reg{stroke:#c06a1a;stroke-width:4;stroke-dasharray:8 6}
+  .edge.ospf{stroke:#3d6fa8;stroke-width:5}
+  .edge.ebgp{stroke:#8a6d1a;stroke-width:4}
+  .edge.bad{stroke:#a33a3a;stroke-width:5}
+  .edge.cut{stroke:#a33a3a;stroke-width:3;stroke-dasharray:5 5}
+  .elab{font-size:12px;fill:#7a7670;text-anchor:middle}
+  .box{fill:#fbfaf8;stroke:#d9d4cb;stroke-dasharray:5 4}
+  .boxl{font-size:13px;fill:#7a7670}
+  .nd rect{fill:#fff;stroke:#2b2a28;stroke-width:1.8;transition:fill .3s}
+  .nd.rp rect{fill:#fbecdd}
+  .nd.host rect{fill:#efede9}
+  .nd.hl rect{fill:#e6f2ea}
+  .nd.bad rect{fill:#fbe4e4}
+  .nd text{font-size:15px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .nd .sub{font-size:11px;font-weight:400;fill:#7a7670}
+  .tb rect{fill:#fbf3db;stroke:#e6d9ad;transition:fill .3s}
+  .tb.flash rect{fill:#e6f2ea;stroke:#bcdcc7}
+  .tb.bad rect{fill:#fbe4e4;stroke:#efc4c4}
+  .tb .t1{font-size:11.5px;fill:#8a6d1a}
+  .tb .t2{font-size:13.5px}
+  .cutx{fill:#a33a3a;font-size:22px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .msg rect{rx:9}
+  .msg text{fill:#fff;font-size:12.5px;text-anchor:middle;dominant-baseline:central}
+  .panel{background:var(--card);border:1px solid #e7e3dc;border-radius:8px;padding:12px 14px;margin-top:10px;min-height:96px}
+  .panel .n{font-size:13px;color:var(--muted)}
+  .panel p{margin:4px 0 0}
+  .key{background:var(--orange);padding:0 4px;border-radius:3px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+  .legend span::before{content:"";display:inline-block;width:18px;height:4px;vertical-align:middle;margin-right:5px;background:var(--c)}
+  .ctrl{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px}
+  .btn{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.35;cursor:default}
+  .dots{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .dots span{width:8px;height:8px;border-radius:50%;background:#ddd7ce}
+  .dots span.on{background:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>Lien externe en BGP</h1><span id="tabs"></span></div>
+  <div class="stage"><svg id="svg"></svg></div>
+  <div class="legend" id="legend"></div>
+  <div class="panel"><div class="n" id="num"></div><p id="txt"></p></div>
+  <div class="ctrl">
+    <button class="btn light" id="prev">←</button>
+    <button class="btn" id="play">Lecture</button>
+    <button class="btn light" id="next">→</button>
+    <button class="btn light" id="restart">Recommencer</button>
+  </div>
+  <div class="dots" id="dots"></div>
+</div>
+<script>
+const SC=[{"name": "Next hop du lien externe", "H": 390, "legend": [["#8a6d1a", "eBGP"], ["#5f5b55", "iBGP"], ["#3d6fa8", "OSPF"]], "boxes": [[40, 40, 430, 320, "AS 100 — OSPF"], [540, 45, 165, 125, "AS 200"], [540, 235, 165, 125, "AS 300"]], "nodes": {"Ri": {"x": 160, "y": 200, "l": "R_int", "w": 76}, "B1": {"x": 380, "y": 110, "l": "R_bord1", "w": 84}, "B2": {"x": 380, "y": 300, "l": "R_bord2", "w": 84}, "E1": {"x": 622, "y": 110, "l": "R_ext", "sub": "10.0.0.2", "w": 84}, "E2": {"x": 622, "y": 300, "l": "R_ext2", "sub": "10.0.1.2", "w": 84}}, "edges": [["Ri", "B1"], ["Ri", "B2"], ["B1", "E1", ["10.0.0.0/30", 0, -12]], ["B2", "E2", ["10.0.1.0/30", 0, -12]]], "tables": {"Ri": {"x": 55, "y": 302, "w": 250, "h": 50, "title": "R_int : route vers 8.8.0.0/16"}}, "steps": [{"t": "AS 100 a deux sorties. AS 200 et AS 300 annoncent tous les deux <b><u>8.8.0.0/16</u></b> (le chemin via AS 200 est le meilleur, AS 300 sert de secours). OSPF tourne <b><u>seulement à l'intérieur</u></b> de AS 100."}, {"m": [[["E1", "B1"], "8.8.0.0/16 · NH 10.0.0.2", "ebgp"]], "e": [["B1", "E1", "ebgp"]], "t": "R_ext annonce le préfixe en eBGP avec <b><u>next hop = 10.0.0.2</u></b>, son adresse sur le lien externe."}, {"m": [[["B1", "Ri"], "iBGP · NH 10.0.0.2", "ibgp"]], "e": [["B1", "E1", "ebgp"]], "tab": {"Ri": "via 10.0.0.2 → ✕ inconnu"}, "tbad": ["Ri"], "badn": ["Ri"], "t": "R_bord1 transmet en iBGP. <b><u>iBGP ne change pas le next hop</u></b>. R_int cherche 10.0.0.2 dans sa table : OSPF ne connaît pas le lien externe → <span class='key'>route BGP inutilisable</span>."}, {"m": [[["B1", "Ri"], "iBGP · NH = R_bord1", "ibgp"]], "e": [["B1", "E1", "ebgp"], ["Ri", "B1", "ospf"]], "tab": {"Ri": "via R_bord1 (loopback) ✓"}, "t": "<b><u>Option A : next-hop-self</u></b>. R_bord1 met sa propre adresse (loopback, connue d'OSPF) comme next hop. Ça marche, mais R_int ne voit plus la vraie sortie."}, {"m": [[["B1", "Ri"], "LSA : 10.0.0.0/30", "ospf"]], "e": [["B1", "E1", "ebgp"], ["Ri", "B1", "ospf"]], "tab": {"Ri": "via 10.0.0.2 ✓ (connu par OSPF)"}, "t": "<b><u>Option B : OSPF passif</u></b> sur l'interface externe de R_bord1. Le préfixe du lien (10.0.0.0/30) est annoncé dans OSPF, <b><u>sans adjacence</u></b> avec AS 200. Le next hop reste 10.0.0.2, et tout le monde sait le joindre."}, {"cut": [["B1", "E1"]], "m": [[["B1", "Ri"], "LSA : retrait /30", "ospf"]], "e": [["Ri", "B1", "ospf"]], "tab": {"Ri": "10.0.0.2 injoignable → invalide"}, "tbad": ["Ri"], "t": "Le lien eBGP tombe. Avec l'option B, R_bord1 retire le /30 <b><u>dans OSPF</u></b> : flooding rapide → R_int voit tout de suite que le next hop n'est plus joignable."}, {"cut": [["B1", "E1"]], "e": [["Ri", "B2", "ospf"], ["B2", "E2", "ebgp"]], "tab": {"Ri": "via 10.0.1.2 (R_bord2) ✓"}, "hl": ["Ri"], "t": "R_int bascule aussitôt sur la route de secours via R_bord2. Avec <b><u>next-hop-self</u></b>, R_bord1 resterait joignable : R_int lui enverrait le trafic jusqu'au <b><u>retrait iBGP</u></b>, plus lent. <span class='key'>D'où la préférence pour OSPF passif</span>."}]}, {"name": "L'erreur : AS 7007", "H": 435, "legend": [["#8a6d1a", "annonce BGP normale"], ["#a33a3a", "redistribution / fuite"]], "boxes": [[470, 40, 235, 320, "AS 7007"]], "nodes": {"V": {"x": 90, "y": 100, "l": "Victime", "sub": "194.1.0.0/16", "w": 100}, "SP": {"x": 320, "y": 100, "l": "Sprint", "sub": "AS 1239", "w": 90}, "A7": {"x": 590, "y": 100, "l": "BGP", "sub": "routeur 7007", "w": 100}, "RIP": {"x": 590, "y": 280, "l": "RIP", "sub": "routeur 7007", "w": 100}, "C": {"x": 90, "y": 280, "l": "Client", "w": 84}}, "edges": [["V", "SP"], ["SP", "A7"], ["A7", "RIP"], ["SP", "C"]], "tables": {"SP": {"x": 170, "y": 330, "w": 290, "title": "Table de Sprint pour 194.1.x.x"}, "RIP": {"x": 480, "y": 372, "w": 230, "title": "Ce que RIP en garde"}}, "steps": [{"t": "Avril 1997. Un réseau (la « victime ») annonce <b><u>194.1.0.0/16</u></b>. AS 7007 reçoit, comme tout le monde, la table BGP d'Internet via son fournisseur Sprint."}, {"m": [[["V", "SP", "A7"], "194.1.0.0/16 [Victime]", "ebgp"]], "e": [["V", "SP", "ebgp"], ["SP", "A7", "ebgp"]], "tab": {"SP": "/16 → Victime"}, "t": "Annonce BGP normale : préfixe <b><u>/16</u></b> avec son AS Path. Tout va bien."}, {"m": [[["A7", "RIP"], "redistribute bgp → RIP", "bad"]], "e": [["V", "SP", "ebgp"], ["SP", "A7", "ebgp"], ["A7", "RIP", "bad"]], "tab": {"RIP": "194.1.0.0 · /24 · sans AS Path"}, "tbad": ["RIP"], "badn": ["RIP"], "t": "<b><u>Erreur 1</u></b> : la table BGP est redistribuée dans <b><u>RIPv1</u></b>. RIPv1 est classful : il perd le masque (194 = classe C → <b><u>/24</u></b>) et ne connaît pas l'<b><u>AS Path</u></b>."}, {"m": [[["RIP", "A7"], "redistribute rip → BGP", "bad"], [["A7", "SP"], "194.1.0.0/24 [7007]", "bad"]], "e": [["V", "SP", "ebgp"], ["SP", "A7", "bad"], ["A7", "RIP", "bad"]], "tab": {"SP": "/16 → Victime · /24 → AS 7007"}, "tbad": ["SP"], "t": "<b><u>Erreur 2</u></b> : RIP est redistribué dans BGP. La route ressort comme si elle était <b><u>née dans AS 7007</u></b> (AS Path = 7007), en /24. <b><u>Erreur 3</u></b> : Sprint ne filtre pas et la propage."}, {"m": [[["C", "SP", "A7"], "paquet → 194.1.0.5", "data"]], "e": [["V", "SP", "ebgp"], ["SP", "A7", "bad"], ["SP", "C", "ebgp"]], "badn": ["A7"], "tab": {"SP": "plus long préfixe : /24 → AS 7007"}, "tbad": ["SP"], "t": "Un client envoie vers 194.1.0.5. Avant même le decision process BGP, le routeur applique le <b><u>plus long préfixe</u></b> : le /24 bat le /16 → le trafic part vers AS 7007, qui ne sait pas le livrer → <span class='key'>trou noir</span>, pour des milliers de réseaux."}, {"e": [["SP", "A7", "bad"], ["A7", "RIP", "bad"]], "t": "<span class='key'>Leçons</span> : ne jamais redistribuer <b><u>BGP dans l'IGP</u></b>, ne jamais redistribuer <b><u>l'IGP dynamique dans BGP</u></b>, <b><u>filtrer</u></b> ses clients et ses peers. L'IGP connaît le chemin <b><u>vers la sortie</u></b>, jamais les routes <b><u>qui passent par la sortie</u></b>."}]}];
+
+const MC={shared:"#534AB7",spt:"#2f6b45",reg:"#c06a1a",ospf:"#3d6fa8",ebgp:"#8a6d1a",bad:"#a33a3a",ibgp:"#5f5b55",data:"#2b2a28"};
+let sc=0,i=0,playing=false,timer=null,anim=null,run=0;
+const $=id=>document.getElementById(id);
+const ek=(a,b)=>[a,b].sort().join("~");
+function draw(){
+  const s=SC[sc];let h=`<svg viewBox="0 0 720 ${s.H}">`;
+  (s.boxes||[]).forEach(b=>h+=`<rect class="box" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" rx="14"/><text class="boxl" x="${b[0]+12}" y="${b[1]+20}">${b[4]}</text>`);
+  s.edges.forEach(([a,b,l])=>{const A=s.nodes[a],B=s.nodes[b];h+=`<line class="edge" id="e_${ek(a,b)}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`;
+    if(l)h+=`<text class="elab" x="${(A.x+B.x)/2+(l[1]||0)}" y="${(A.y+B.y)/2+(l[2]||-10)}">${l[0]}</text>`;
+    h+=`<text class="cutx" id="x_${ek(a,b)}" x="${(A.x+B.x)/2}" y="${(A.y+B.y)/2}" style="display:none">✕</text>`});
+  Object.entries(s.nodes).forEach(([k,n])=>{const w=n.w||66;
+    h+=`<g class="nd ${n.k||''}" id="n_${k}"><rect x="${n.x-w/2}" y="${n.y-19}" width="${w}" height="38" rx="8"/><text x="${n.x}" y="${n.sub?n.y-6:n.y}">${n.l||k}</text>${n.sub?`<text class="sub" x="${n.x}" y="${n.y+10}">${n.sub}</text>`:''}</g>`});
+  Object.entries(s.tables||{}).forEach(([k,t])=>h+=`<g class="tb" id="t_${k}"><rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h||50}" rx="6"/><text class="t1" x="${t.x+10}" y="${t.y+17}">${t.title}</text><text class="t2" id="tv_${k}" x="${t.x+10}" y="${t.y+38}"></text></g>`);
+  h+=`<g class="msg" id="msg" style="display:none"><rect id="msgR" x="-50" y="-11" width="100" height="22"/><text id="msgT"></text></g></svg>`;
+  $("svg").outerHTML=h.replace("<svg ",'<svg id="svg" ');
+  $("legend").innerHTML=(s.legend||[]).map(([c,l])=>`<span style="--c:${c}">${l}</span>`).join("");
+}
+function tabState(){const st={};SC[sc].steps.slice(0,i+1).forEach(x=>Object.assign(st,x.tab||{}));return st}
+function moveMsg(path,label,cls,done){
+  const s=SC[sc],m=$("msg"),pts=path.map(k=>[s.nodes[k].x,s.nodes[k].y]),id=run;
+  $("msgT").textContent=label;const w=Math.max(70,label.length*7+18);$("msgR").setAttribute("x",-w/2);$("msgR").setAttribute("width",w);
+  $("msgR").setAttribute("fill",MC[cls]||MC.data);m.style.display="";m.style.opacity=1;
+  let seg=0,t0=performance.now();const dur=650;cancelAnimationFrame(anim);
+  const f=t=>{if(id!==run)return;let k=Math.min(1,(t-t0)/dur);const [x1,y1]=pts[seg],[x2,y2]=pts[seg+1];const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    m.setAttribute("transform",`translate(${x1+(x2-x1)*e},${y1+(y2-y1)*e})`);
+    if(k<1)anim=requestAnimationFrame(f);else if(seg<pts.length-2){seg++;t0=t;anim=requestAnimationFrame(f)}else{m.style.display="none";done&&done()}};
+  anim=requestAnimationFrame(f);
+}
+function show(){
+  run++;clearTimeout(timer);cancelAnimationFrame(anim);
+  const s=SC[sc],L=s.steps,st=L[i];
+  document.querySelectorAll(".edge").forEach(e=>e.setAttribute("class","edge"));
+  document.querySelectorAll(".cutx").forEach(e=>e.style.display="none");
+  document.querySelectorAll(".nd").forEach(e=>{e.classList.remove("hl","bad")});
+  document.querySelectorAll(".tb").forEach(e=>e.classList.remove("flash","bad"));
+  (st.e||[]).forEach(([a,b,c])=>{const e=$("e_"+ek(a,b));if(e)e.classList.add(c)});
+  (st.cut||[]).forEach(([a,b])=>{$("e_"+ek(a,b)).classList.add("cut");$("x_"+ek(a,b)).style.display=""});
+  (st.hl||[]).forEach(k=>$("n_"+k).classList.add("hl"));(st.badn||[]).forEach(k=>$("n_"+k).classList.add("bad"));
+  $("num").textContent=`Étape ${i+1} / ${L.length}`;$("txt").innerHTML=st.t;
+  $("prev").disabled=i===0;$("next").disabled=i===L.length-1;
+  $("dots").innerHTML=L.map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join("");
+  const prevT=(()=>{const o={};L.slice(0,i).forEach(x=>Object.assign(o,x.tab||{}));return o})(),nowT=tabState();
+  Object.keys(s.tables||{}).forEach(k=>$("tv_"+k).innerHTML=prevT[k]||"");
+  const apply=()=>{Object.keys(s.tables||{}).forEach(k=>$("tv_"+k).innerHTML=nowT[k]||"");
+    Object.keys(st.tab||{}).forEach(k=>$("t_"+k).classList.add(st.tbad&&st.tbad.includes(k)?"bad":"flash"));schedule()};
+  const msgs=(st.m||[]).slice();
+  const next=()=>{const mm=msgs.shift();if(!mm)return apply();moveMsg(mm[0],mm[1],mm[2],next)};
+  next();
+}
+function schedule(){if(playing&&i<SC[sc].steps.length-1)timer=setTimeout(()=>{i++;show()},3400);else if(i>=SC[sc].steps.length-1)setPlay(false)}
+function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture";if(p)schedule();else clearTimeout(timer)}
+$("play").onclick=()=>{if(!playing&&i>=SC[sc].steps.length-1){i=0;show()}setPlay(!playing)};
+$("next").onclick=()=>{setPlay(false);if(i<SC[sc].steps.length-1){i++;show()}};
+$("prev").onclick=()=>{setPlay(false);if(i>0){i--;show()}};
+$("restart").onclick=()=>{setPlay(false);i=0;show()};
+$("tabs").innerHTML=SC.length>1?SC.map((s,k)=>`<button class="tab ${k?'':'on'}" data-k="${k}">${s.name}</button>`).join(" "):"";
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));sc=+b.dataset.k;setPlay(false);i=0;draw();show()});
+draw();show();
+</script>
+</body>
+</html>

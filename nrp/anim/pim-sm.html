@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIM Sparse Mode — animation</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#d9d4cb;--red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;--green:#e6f2ea;--green-ink:#2f6b45}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:780px;margin:0 auto;padding:18px 16px 24px}
+  .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  h1{font-size:19px;margin:0 8px 0 0;background:var(--red);padding:2px 8px;border-radius:4px}
+  .tab{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 12px;cursor:pointer}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stage{background:var(--card);border:1px solid #e7e3dc;border-radius:8px}
+  svg{display:block;width:100%;height:auto}
+  .edge{stroke:#cfc9bf;stroke-width:3;transition:stroke .3s,stroke-width .3s}
+  .edge.shared{stroke:#534AB7;stroke-width:6}
+  .edge.spt{stroke:#2f6b45;stroke-width:6}
+  .edge.reg{stroke:#c06a1a;stroke-width:4;stroke-dasharray:8 6}
+  .edge.ospf{stroke:#3d6fa8;stroke-width:5}
+  .edge.ebgp{stroke:#8a6d1a;stroke-width:4}
+  .edge.bad{stroke:#a33a3a;stroke-width:5}
+  .edge.cut{stroke:#a33a3a;stroke-width:3;stroke-dasharray:5 5}
+  .elab{font-size:12px;fill:#7a7670;text-anchor:middle}
+  .box{fill:#fbfaf8;stroke:#d9d4cb;stroke-dasharray:5 4}
+  .boxl{font-size:13px;fill:#7a7670}
+  .nd rect{fill:#fff;stroke:#2b2a28;stroke-width:1.8;transition:fill .3s}
+  .nd.rp rect{fill:#fbecdd}
+  .nd.host rect{fill:#efede9}
+  .nd.hl rect{fill:#e6f2ea}
+  .nd.bad rect{fill:#fbe4e4}
+  .nd text{font-size:15px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .nd .sub{font-size:11px;font-weight:400;fill:#7a7670}
+  .tb rect{fill:#fbf3db;stroke:#e6d9ad;transition:fill .3s}
+  .tb.flash rect{fill:#e6f2ea;stroke:#bcdcc7}
+  .tb.bad rect{fill:#fbe4e4;stroke:#efc4c4}
+  .tb .t1{font-size:11.5px;fill:#8a6d1a}
+  .tb .t2{font-size:13.5px}
+  .cutx{fill:#a33a3a;font-size:22px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .msg rect{rx:9}
+  .msg text{fill:#fff;font-size:12.5px;text-anchor:middle;dominant-baseline:central}
+  .panel{background:var(--card);border:1px solid #e7e3dc;border-radius:8px;padding:12px 14px;margin-top:10px;min-height:96px}
+  .panel .n{font-size:13px;color:var(--muted)}
+  .panel p{margin:4px 0 0}
+  .key{background:var(--orange);padding:0 4px;border-radius:3px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+  .legend span::before{content:"";display:inline-block;width:18px;height:4px;vertical-align:middle;margin-right:5px;background:var(--c)}
+  .ctrl{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px}
+  .btn{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.35;cursor:default}
+  .dots{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .dots span{width:8px;height:8px;border-radius:50%;background:#ddd7ce}
+  .dots span.on{background:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>PIM Sparse Mode</h1><span id="tabs"></span></div>
+  <div class="stage"><svg id="svg"></svg></div>
+  <div class="legend" id="legend"></div>
+  <div class="panel"><div class="n" id="num"></div><p id="txt"></p></div>
+  <div class="ctrl">
+    <button class="btn light" id="prev">←</button>
+    <button class="btn" id="play">Lecture</button>
+    <button class="btn light" id="next">→</button>
+    <button class="btn light" id="restart">Recommencer</button>
+  </div>
+  <div class="dots" id="dots"></div>
+</div>
+<script>
+const SC=[{"name": "PIM-SM", "H": 420, "legend": [["#534AB7", "arbre partagé (via RP)"], ["#c06a1a", "Register (unicast)"], ["#2f6b45", "arbre de la source (SPT)"]], "nodes": {"S": {"x": 60, "y": 190, "k": "host", "l": "S", "sub": "source"}, "R1": {"x": 180, "y": 190, "sub": "DR source"}, "R2": {"x": 345, "y": 100}, "R3": {"x": 345, "y": 290}, "R4": {"x": 525, "y": 290, "k": "rp", "l": "R4", "sub": "RP"}, "R5": {"x": 525, "y": 100, "sub": "DR récept."}, "H": {"x": 655, "y": 100, "k": "host", "l": "H", "sub": "récepteur"}}, "edges": [["S", "R1"], ["R1", "R2"], ["R1", "R3"], ["R2", "R5"], ["R3", "R4"], ["R2", "R4"], ["R5", "H"]], "tables": {"R5": {"x": 560, "y": 140, "w": 150, "title": "R5"}, "R2": {"x": 200, "y": 345, "w": 200, "title": "R2"}, "R4": {"x": 430, "y": 345, "w": 280, "title": "R4 (RP)"}}, "steps": [{"t": "Topologie : la source S derrière R1, le récepteur H derrière R5. Le <b><u>RP est R4</u></b>, connu de tous les routeurs. Le plus court chemin S → H est S–R1–R2–R5–H : <b><u>R4 n'est pas dessus</u></b>.", "hl": ["R4"]}, {"m": [[["H", "R5"], "MLD Report (G)", "ospf"]], "tab": {"R5": "(*,G) : H abonné"}, "hl": ["R5"], "t": "H veut recevoir le groupe G : il envoie un <b><u>MLD Report</u></b> (IGMP en IPv4) à son routeur. R5 est le <b><u>DR</u></b> du LAN de H."}, {"m": [[["R5", "R2", "R4"], "Join (*,G)", "shared"]], "e": [["R4", "R2", "shared"], ["R2", "R5", "shared"]], "tab": {"R2": "(*,G) → vers R5", "R4": "(*,G) → vers R2"}, "t": "R5 envoie un <b><u>Join (*,G)</u></b> vers le RP, en suivant le plus court chemin unicast. Chaque routeur traversé note l'état → <span class='key'>arbre partagé RP → H</span>. « * » = n'importe quelle source."}, {"m": [[["S", "R1"], "données G", "data"], [["R1", "R3", "R4"], "Register [données]", "reg"]], "e": [["R4", "R2", "shared"], ["R2", "R5", "shared"], ["R1", "R3", "reg"], ["R3", "R4", "reg"]], "t": "S commence à émettre. R1 (DR de la source) ne sait pas où sont les récepteurs : il <b><u>encapsule</u></b> les données dans des messages <b><u>Register</u></b> envoyés en <b><u>unicast</u></b> au RP. Pas d'inondation."}, {"m": [[["R4", "R2", "R5", "H"], "données G", "shared"]], "e": [["R4", "R2", "shared"], ["R2", "R5", "shared"], ["R1", "R3", "reg"], ["R3", "R4", "reg"]], "hl": ["H"], "t": "Le RP <b><u>décapsule</u></b> et diffuse les données sur l'arbre partagé → H reçoit déjà le flux (avec un détour par R4)."}, {"m": [[["R4", "R3", "R1"], "Join (S,G)", "spt"]], "e": [["R4", "R2", "shared"], ["R2", "R5", "shared"], ["R1", "R3", "spt"], ["R3", "R4", "spt"]], "tab": {"R4": "(S,G) ← R3 · (*,G) → R2"}, "t": "Le RP envoie un <b><u>Join (S,G)</u></b> vers la source pour recevoir les données <b><u>en multicast natif</u></b>, sans encapsulation."}, {"m": [[["S", "R1", "R3", "R4"], "données G", "spt"], [["R4", "R3", "R1"], "Register-Stop", "reg"]], "e": [["R4", "R2", "shared"], ["R2", "R5", "shared"], ["R1", "R3", "spt"], ["R3", "R4", "spt"]], "t": "Les données arrivent nativement S → R1 → R3 → R4. Le RP envoie un <b><u>Register-Stop</u></b> à R1 : plus besoin d'encapsuler."}, {"m": [[["R5", "R2", "R1"], "Join (S,G)", "spt"]], "e": [["R4", "R2", "shared"], ["R2", "R5", "spt"], ["R1", "R2", "spt"], ["R1", "R3", "spt"], ["R3", "R4", "spt"]], "tab": {"R5": "(S,G) : SPT via R2", "R2": "(S,G) ← R1 → R5"}, "t": "R5 connaît maintenant l'adresse de S (elle est dans les paquets reçus) → il envoie un <b><u>Join (S,G)</u></b> directement vers S : bascule sur le <span class='key'>SPT (Shortest Path Tree)</span>."}, {"m": [[["S", "R1", "R2", "R5", "H"], "données G", "spt"]], "e": [["S", "R1", "spt"], ["R1", "R2", "spt"], ["R2", "R5", "spt"], ["R5", "H", "spt"], ["R4", "R2", "shared"], ["R1", "R3", "spt"], ["R3", "R4", "spt"]], "t": "Les données arrivent par le <b><u>plus court chemin</u></b> S–R1–R2–R5. H reçoit en double (SPT + arbre partagé) pendant un court instant."}, {"m": [[["R2", "R4"], "Prune (S,G,rpt)", "bad"], [["R4", "R3", "R1"], "Prune (S,G)", "bad"]], "e": [["S", "R1", "spt"], ["R1", "R2", "spt"], ["R2", "R5", "spt"], ["R5", "H", "spt"], ["R4", "R2", "bad"], ["R1", "R3", "bad"], ["R3", "R4", "bad"]], "tab": {"R4": "(*,G) gardé · (S,G) supprimé"}, "t": "R2 envoie un <b><u>Prune</u></b> vers le RP : « ne m'envoie plus le flux de S par l'arbre partagé ». Le RP n'a plus d'abonné pour S → il prune à son tour vers la source."}, {"e": [["S", "R1", "spt"], ["R1", "R2", "spt"], ["R2", "R5", "spt"], ["R5", "H", "spt"]], "hl": ["H"], "t": "<span class='key'>Bilan</span> : le RP sert à <b><u>se trouver</u></b> (récepteurs et source ne se connaissent pas), puis le trafic passe par le <b><u>SPT</u></b>. RP hors du plus court chemin → <b><u>détour au début</u></b>, impact limité grâce à la bascule. Idéalement : RP proche de la source / sur le chemin."}]}];
+
+const MC={shared:"#534AB7",spt:"#2f6b45",reg:"#c06a1a",ospf:"#3d6fa8",ebgp:"#8a6d1a",bad:"#a33a3a",ibgp:"#5f5b55",data:"#2b2a28"};
+let sc=0,i=0,playing=false,timer=null,anim=null,run=0;
+const $=id=>document.getElementById(id);
+const ek=(a,b)=>[a,b].sort().join("~");
+function draw(){
+  const s=SC[sc];let h=`<svg viewBox="0 0 720 ${s.H}">`;
+  (s.boxes||[]).forEach(b=>h+=`<rect class="box" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" rx="14"/><text class="boxl" x="${b[0]+12}" y="${b[1]+20}">${b[4]}</text>`);
+  s.edges.forEach(([a,b,l])=>{const A=s.nodes[a],B=s.nodes[b];h+=`<line class="edge" id="e_${ek(a,b)}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/>`;
+    if(l)h+=`<text class="elab" x="${(A.x+B.x)/2+(l[1]||0)}" y="${(A.y+B.y)/2+(l[2]||-10)}">${l[0]}</text>`;
+    h+=`<text class="cutx" id="x_${ek(a,b)}" x="${(A.x+B.x)/2}" y="${(A.y+B.y)/2}" style="display:none">✕</text>`});
+  Object.entries(s.nodes).forEach(([k,n])=>{const w=n.w||66;
+    h+=`<g class="nd ${n.k||''}" id="n_${k}"><rect x="${n.x-w/2}" y="${n.y-19}" width="${w}" height="38" rx="8"/><text x="${n.x}" y="${n.sub?n.y-6:n.y}">${n.l||k}</text>${n.sub?`<text class="sub" x="${n.x}" y="${n.y+10}">${n.sub}</text>`:''}</g>`});
+  Object.entries(s.tables||{}).forEach(([k,t])=>h+=`<g class="tb" id="t_${k}"><rect x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h||50}" rx="6"/><text class="t1" x="${t.x+10}" y="${t.y+17}">${t.title}</text><text class="t2" id="tv_${k}" x="${t.x+10}" y="${t.y+38}"></text></g>`);
+  h+=`<g class="msg" id="msg" style="display:none"><rect id="msgR" x="-50" y="-11" width="100" height="22"/><text id="msgT"></text></g></svg>`;
+  $("svg").outerHTML=h.replace("<svg ",'<svg id="svg" ');
+  $("legend").innerHTML=(s.legend||[]).map(([c,l])=>`<span style="--c:${c}">${l}</span>`).join("");
+}
+function tabState(){const st={};SC[sc].steps.slice(0,i+1).forEach(x=>Object.assign(st,x.tab||{}));return st}
+function moveMsg(path,label,cls,done){
+  const s=SC[sc],m=$("msg"),pts=path.map(k=>[s.nodes[k].x,s.nodes[k].y]),id=run;
+  $("msgT").textContent=label;const w=Math.max(70,label.length*7+18);$("msgR").setAttribute("x",-w/2);$("msgR").setAttribute("width",w);
+  $("msgR").setAttribute("fill",MC[cls]||MC.data);m.style.display="";m.style.opacity=1;
+  let seg=0,t0=performance.now();const dur=650;cancelAnimationFrame(anim);
+  const f=t=>{if(id!==run)return;let k=Math.min(1,(t-t0)/dur);const [x1,y1]=pts[seg],[x2,y2]=pts[seg+1];const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    m.setAttribute("transform",`translate(${x1+(x2-x1)*e},${y1+(y2-y1)*e})`);
+    if(k<1)anim=requestAnimationFrame(f);else if(seg<pts.length-2){seg++;t0=t;anim=requestAnimationFrame(f)}else{m.style.display="none";done&&done()}};
+  anim=requestAnimationFrame(f);
+}
+function show(){
+  run++;clearTimeout(timer);cancelAnimationFrame(anim);
+  const s=SC[sc],L=s.steps,st=L[i];
+  document.querySelectorAll(".edge").forEach(e=>e.setAttribute("class","edge"));
+  document.querySelectorAll(".cutx").forEach(e=>e.style.display="none");
+  document.querySelectorAll(".nd").forEach(e=>{e.classList.remove("hl","bad")});
+  document.querySelectorAll(".tb").forEach(e=>e.classList.remove("flash","bad"));
+  (st.e||[]).forEach(([a,b,c])=>{const e=$("e_"+ek(a,b));if(e)e.classList.add(c)});
+  (st.cut||[]).forEach(([a,b])=>{$("e_"+ek(a,b)).classList.add("cut");$("x_"+ek(a,b)).style.display=""});
+  (st.hl||[]).forEach(k=>$("n_"+k).classList.add("hl"));(st.badn||[]).forEach(k=>$("n_"+k).classList.add("bad"));
+  $("num").textContent=`Étape ${i+1} / ${L.length}`;$("txt").innerHTML=st.t;
+  $("prev").disabled=i===0;$("next").disabled=i===L.length-1;
+  $("dots").innerHTML=L.map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join("");
+  const prevT=(()=>{const o={};L.slice(0,i).forEach(x=>Object.assign(o,x.tab||{}));return o})(),nowT=tabState();
+  Object.keys(s.tables||{}).forEach(k=>$("tv_"+k).innerHTML=prevT[k]||"");
+  const apply=()=>{Object.keys(s.tables||{}).forEach(k=>$("tv_"+k).innerHTML=nowT[k]||"");
+    Object.keys(st.tab||{}).forEach(k=>$("t_"+k).classList.add(st.tbad&&st.tbad.includes(k)?"bad":"flash"));schedule()};
+  const msgs=(st.m||[]).slice();
+  const next=()=>{const mm=msgs.shift();if(!mm)return apply();moveMsg(mm[0],mm[1],mm[2],next)};
+  next();
+}
+function schedule(){if(playing&&i<SC[sc].steps.length-1)timer=setTimeout(()=>{i++;show()},3400);else if(i>=SC[sc].steps.length-1)setPlay(false)}
+function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture";if(p)schedule();else clearTimeout(timer)}
+$("play").onclick=()=>{if(!playing&&i>=SC[sc].steps.length-1){i=0;show()}setPlay(!playing)};
+$("next").onclick=()=>{setPlay(false);if(i<SC[sc].steps.length-1){i++;show()}};
+$("prev").onclick=()=>{setPlay(false);if(i>0){i--;show()}};
+$("restart").onclick=()=>{setPlay(false);i=0;show()};
+$("tabs").innerHTML=SC.length>1?SC.map((s,k)=>`<button class="tab ${k?'':'on'}" data-k="${k}">${s.name}</button>`).join(" "):"";
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));sc=+b.dataset.k;setPlay(false);i=0;draw();show()});
+draw();show();
+</script>
+</body>
+</html>
