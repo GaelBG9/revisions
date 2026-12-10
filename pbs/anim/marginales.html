@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lois marginales et conditionnelles : couper des tranches — animation</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#d9d4cb;
+    --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;
+    --green:#e6f2ea;--green-ink:#2f6b45;--blue:#3d6fa8;--grey:#efede9}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 24px}
+  .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  h1{font-size:19px;margin:0 8px 0 0;background:var(--red);padding:2px 8px;border-radius:4px}
+  .tab{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 12px;cursor:pointer}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stage{background:var(--card);border:1px solid #e7e3dc;border-radius:8px;padding:8px 6px}
+  canvas{display:block;width:100%}
+  .cap{font-size:13px;color:var(--muted);margin:2px 8px 0}
+  .panel{background:var(--card);border:1px solid #e7e3dc;border-radius:8px;padding:12px 14px;margin-top:10px;min-height:70px}
+  .panel .n{font-size:13px;color:var(--muted)}
+  .panel p{margin:4px 0 0}
+  .key{background:var(--orange);padding:0 4px;border-radius:3px}
+  .ctrl{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .btn{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.35;cursor:default}
+  .dots{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .dots span{width:8px;height:8px;border-radius:50%;background:#ddd7ce}
+  .dots span.on{background:var(--ink)}
+  .sl{display:grid;grid-template-columns:minmax(120px,190px) 1fr 74px;gap:10px;align-items:center;font-size:14px;margin:8px 4px}
+  input[type=range]{width:100%;accent-color:#2b2a28}
+  .val{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+  .res{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .res>div{flex:1;min-width:150px;background:#fff;border:1px solid #e7e3dc;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--muted)}
+  .res b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .chk{font-size:14px;display:flex;gap:6px;align-items:center;margin:6px 4px}
+  .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 8px 0}
+  .lg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+  <h1>Marginale = aire de la tranche</h1>
+  <button class="tab on" data-s="blk">Contrôle 2023 : bloc</button>
+  <button class="tab" data-s="tri">2023 bonus : prisme triangulaire</button>
+</div>
+<div class="stage">
+  <canvas id="c3"></canvas>
+  <div class="cap" id="cap3"></div>
+</div>
+<div class="ctrl">
+  <button class="tab on" id="vx">Marginale de X (tranche à x fixé)</button>
+  <button class="tab" id="vy">Marginale de Y (tranche à y fixé)</button>
+</div>
+<div class="sl"><span id="sll">Position de la tranche x₀</span><input type="range" id="u" step="0.005"><span class="val" id="uv"></span></div>
+<div class="ctrl"><button class="btn" id="sw">Balayer</button></div>
+<div class="stage" style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+  <div><canvas id="cm"></canvas><div class="cap" id="capm"></div></div>
+  <div><canvas id="cc"></canvas><div class="cap" id="capc"></div></div>
+</div>
+<div class="panel"><p id="txt"></p></div>
+</div>
+<script>
+const C={ink:"#2b2a28",muted:"#7a7670",line:"#d9d4cb",grid:"#eeeae3",red:"#a33a3a",redbg:"rgba(163,58,58,.18)",
+  orange:"#d9822b",orangebg:"rgba(217,130,43,.22)",yellow:"#8a6d1a",green:"#2f6b45",greenbg:"rgba(47,107,69,.22)",
+  blue:"#3d6fa8",bluebg:"rgba(61,111,168,.20)",sand:"#d8b36a",sandbg:"rgba(216,179,106,.55)",grey:"#b8b2a8"};
+const $=id=>document.getElementById(id);
+function fr(v,d=3){if(v===Infinity)return"∞";if(!isFinite(v))return"–";let s=String(+(+v).toFixed(d));if(s==="-0")s="0";return s.replace(".",",").replace("-","−")}
+function ease(k){return k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2}
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=x=>.5*(1+erf(x/Math.SQRT2));
+const Qf=x=>1-Phi(x);
+const gauss=(x,m,s)=>Math.exp(-.5*((x-m)/s)**2)/(s*Math.sqrt(2*Math.PI));
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function integ(f,a,b,n=400){if(b<=a)return 0;const h=(b-a)/n;let s=f(a)+f(b);for(let i=1;i<n;i++)s+=f(a+i*h)*(i%2?4:2);return s*h/3}
+
+/* Repère 2D sur un canvas. o = {x0,x1,y0,y1,xt,yt,xl,yl,pad} ; xt/yt = [valeur] ou [valeur,"étiquette"] */
+function plot(cv,H,o){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth||600;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+"px";
+  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const p=Object.assign({l:46,r:16,t:16,b:30},o.pad||{});
+  const X=x=>p.l+(x-o.x0)/(o.x1-o.x0)*(W-p.l-p.r);
+  const Y=y=>H-p.b-(y-o.y0)/(o.y1-o.y0)*(H-p.t-p.b);
+  const yb=Y(Math.max(o.y0,Math.min(o.y1,0)));
+  ctx.font="12px Georgia";ctx.lineWidth=1;
+  (o.yt||[]).forEach(t=>{const [v,l]=Array.isArray(t)?t:[t,fr(t)];ctx.strokeStyle=C.grid;ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(W-p.r,Y(v));ctx.stroke();
+    ctx.fillStyle=C.muted;ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(l,p.l-6,Y(v))});
+  ctx.strokeStyle=C.muted;ctx.beginPath();ctx.moveTo(p.l,yb);ctx.lineTo(W-p.r,yb);ctx.stroke();
+  if(o.yaxis!==false){const xa=(o.x0<=0&&o.x1>=0)?X(0):p.l;ctx.beginPath();ctx.moveTo(xa,p.t);ctx.lineTo(xa,H-p.b);ctx.stroke()}
+  (o.xt||[]).forEach(t=>{const [v,l]=Array.isArray(t)?t:[t,fr(t)];ctx.strokeStyle=C.muted;ctx.beginPath();ctx.moveTo(X(v),yb-3);ctx.lineTo(X(v),yb+3);ctx.stroke();
+    ctx.fillStyle=C.muted;ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(l,X(v),yb+6)});
+  if(o.xl){ctx.fillStyle=C.muted;ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillText(o.xl,W-p.r,yb-4)}
+  if(o.yl){ctx.fillStyle=C.muted;ctx.textAlign="left";ctx.textBaseline="top";ctx.fillText(o.yl,((o.x0<=0&&o.x1>=0)?X(0):p.l)+6,p.t-2)}
+  const P={ctx,X,Y,W,H,p,o,
+    curve(f,a,b,col=C.ink,lw=2,dash=null,n=400){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;if(dash)ctx.setLineDash(dash);ctx.beginPath();
+      for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,y=f(x);const py=Y(Math.min(o.y1*1.05,y));i?ctx.lineTo(X(x),py):ctx.moveTo(X(x),py)}ctx.stroke();ctx.restore()},
+    fill(f,a,b,col=C.bluebg,n=300){if(b<=a)return;ctx.save();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(X(a),yb);
+      for(let i=0;i<=n;i++){const x=a+(b-a)*i/n;ctx.lineTo(X(x),Y(Math.min(o.y1*1.05,f(x))))}ctx.lineTo(X(b),yb);ctx.closePath();ctx.fill();ctx.restore()},
+    line(x1,y1,x2,y2,col=C.ink,lw=1.5,dash=null){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;if(dash)ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(X(x1),Y(y1));ctx.lineTo(X(x2),Y(y2));ctx.stroke();ctx.restore()},
+    vline(x,col=C.ink,dash=[5,4],lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(X(x),p.t);ctx.lineTo(X(x),H-p.b);ctx.stroke();ctx.restore()},
+    rect(x1,y1,x2,y2,col){ctx.fillStyle=col;ctx.fillRect(X(x1),Y(y2),X(x2)-X(x1),Y(y1)-Y(y2))},
+    dot(x,y,col=C.ink,r=5){ctx.fillStyle=col;ctx.beginPath();ctx.arc(X(x),Y(y),r,0,7);ctx.fill()},
+    poly(pts,fillCol,strokeCol,lw=1.5){ctx.save();ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.closePath();
+      if(fillCol){ctx.fillStyle=fillCol;ctx.fill()}if(strokeCol){ctx.strokeStyle=strokeCol;ctx.lineWidth=lw;ctx.stroke()}ctx.restore()},
+    text(s,x,y,col=C.ink,align="center",size=13,base="bottom",bold=false){ctx.save();ctx.font=(bold?"bold ":"")+size+"px Georgia";ctx.fillStyle=col;ctx.textAlign=align;ctx.textBaseline=base;ctx.fillText(s,X(x),Y(y));ctx.restore()},
+    label(s,x,y,col=C.ink,align="center",size=13){ctx.save();ctx.font=size+"px Georgia";const w=ctx.measureText(s).width+10;let px=X(x);
+      if(align==="left")px+=w/2;if(align==="right")px-=w/2;ctx.fillStyle="rgba(255,255,255,.88)";ctx.fillRect(px-w/2,Y(y)-size-4,w,size+6);
+      ctx.fillStyle=col;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText(s,px,Y(y));ctx.restore()}
+  };
+  return P;
+}
+
+/* Lecteur pas à pas (même logique que les animations NRP). render(i, e) avec e de 0 à 1. */
+const PLAYER_HTML='<div class="panel"><div class="n" id="num"></div><p id="txt"></p></div><div class="ctrl"><button class="btn light" id="prev">←</button><button class="btn" id="play">Lecture</button><button class="btn light" id="next">→</button><button class="btn light" id="restart">Recommencer</button></div><div class="dots" id="dots"></div>';
+function player(steps,render){
+  let i=0,playing=false,timer=null,raf=null,run=0;
+  const txt=k=>typeof steps[k].t==="function"?steps[k].t():steps[k].t;
+  function show(anim=true){
+    run++;const id=run;cancelAnimationFrame(raf);clearTimeout(timer);
+    $("num").textContent=`Étape ${i+1} / ${steps.length}`;$("txt").innerHTML=txt(i);
+    $("prev").disabled=i===0;$("next").disabled=i===steps.length-1;
+    $("dots").innerHTML=steps.map((_,k)=>`<span class="${k<=i?"on":""}"></span>`).join("");
+    const dur=anim?(steps[i].ms||900):0,t0=performance.now();
+    const f=t=>{if(id!==run)return;const k=dur?Math.min(1,(t-t0)/dur):1;render(i,ease(k));
+      if(k<1)raf=requestAnimationFrame(f);
+      else if(playing){if(i<steps.length-1)timer=setTimeout(()=>{i++;show()},steps[i].wait||3200);else setPlay(false)}};
+    raf=requestAnimationFrame(f);
+  }
+  function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture";if(p){if(i>=steps.length-1)i=0;show()}else clearTimeout(timer)}
+  $("play").onclick=()=>setPlay(!playing);
+  $("next").onclick=()=>{setPlay(false);if(i<steps.length-1){i++;show()}};
+  $("prev").onclick=()=>{setPlay(false);if(i>0){i--;show()}};
+  $("restart").onclick=()=>{setPlay(false);i=0;show()};
+  addEventListener("resize",()=>render(i,1));
+  show();
+  return{redraw(){$("txt").innerHTML=txt(i);render(i,1)},reset(){setPlay(false);i=0;show()},get i(){return i}};
+}
+
+/* Balayage automatique d'un slider */
+function sweep(sl,btn,cb,ms=6000){let raf=null,on=false;
+  const stop=()=>{on=false;cancelAnimationFrame(raf);btn.textContent="Balayer"};
+  btn.onclick=()=>{if(on)return stop();on=true;btn.textContent="Stop";const a=+sl.min,b=+sl.max,t0=performance.now();
+    const f=t=>{if(!on)return;const k=Math.min(1,(t-t0)/ms);sl.value=a+(b-a)*k;cb();if(k<1)raf=requestAnimationFrame(f);else stop()};raf=requestAnimationFrame(f)};
+  sl.addEventListener("pointerdown",stop);return stop;}
+function tabs(cb){document.querySelectorAll(".top .tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".top .tab").forEach(x=>x.classList.toggle("on",x===b));cb(b.dataset.s)})}
+
+const S={
+  blk:{xm:1,ym:2,h:()=>.5,inside:(x,y)=>x>=0&&x<=1&&y>=0&&y<=2,
+    yr:x=>[0,2],xr:y=>[0,1],ht:(x,y)=>.5,pX:x=>x>=0&&x<=1?1:0,pY:y=>y>=0&&y<=2?.5:0,
+    t:"Densité conjointe du contrôle 2023 : un <b><u>bloc</u></b> de hauteur 0,5 sur [0, 1] × [0, 2]. Volume = 1 × 2 × 0,5 = <b><u>1</u></b> → densité valide."},
+  tri:{xm:1,ym:1,inside:(x,y)=>x>=0&&y>=0&&x+y<=1,yr:x=>[0,Math.max(0,1-x)],xr:y=>[0,Math.max(0,1-y)],ht:()=>2,
+    pX:x=>x>=0&&x<=1?2*(1-x):0,pY:y=>y>=0&&y<=1?2*(1-y):0,
+    t:"Question bonus 2023 : hauteur 2 au-dessus du triangle x ≥ 0, y ≥ 0, x + y ≤ 1. Volume = (1/2) × 2 = <b><u>1</u></b>."}
+};
+let k="blk",ax="x";const us=$("u");
+function setRange(){const s=S[k],m=ax==="x"?s.xm:s.ym;us.min=-.2;us.max=m+.2;if(+us.value>m+.2)us.value=m/3}
+function draw(){
+  const s=S[k],u=+us.value,c=$("c3"),dpr=window.devicePixelRatio||1,W=c.clientWidth||600,H=300;
+  c.width=W*dpr;c.height=H*dpr;c.style.height=H+"px";const ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  const sc=Math.min(W/4.4,120),O=[W*.18,H*.8],ex=[1,.38],ey=[.82,-.42],hz=.55*sc;
+  const pr=(x,y,z)=>[O[0]+sc*(x*ex[0]+y*ey[0]),O[1]+sc*(x*ex[1]+y*ey[1])-z*hz*(k==="tri"?.5:1)];
+  const poly=(pts,f,st,lw=1.2)=>{ctx.beginPath();pts.forEach((p,i)=>{const q=pr(...p);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();if(f){ctx.fillStyle=f;ctx.fill()}if(st){ctx.strokeStyle=st;ctx.lineWidth=lw;ctx.stroke()}};
+  // axes
+  ctx.strokeStyle=C.muted;ctx.lineWidth=1;ctx.font="13px Georgia";ctx.fillStyle=C.muted;
+  [[[0,0,0],[s.xm+.5,0,0],"x"],[[0,0,0],[0,s.ym+.5,0],"y"],[[0,0,0],[0,0,k==="tri"?2.6:1.3],"p"]].forEach(([a,b,l])=>{const A=pr(...a),B=pr(...b);ctx.beginPath();ctx.moveTo(...A);ctx.lineTo(...B);ctx.stroke();ctx.fillText(l,B[0]+4,B[1])});
+  for(let t=1;t<=s.xm;t++){const q=pr(t,0,0);ctx.fillText(t,q[0]-3,q[1]+15)}for(let t=1;t<=s.ym;t++){const q=pr(0,t,0);ctx.fillText(t,q[0]-14,q[1]+4)}
+  const h=s.ht();
+  // solide
+  const base=k==="blk"?[[0,0],[1,0],[1,2],[0,2]]:[[0,0],[1,0],[0,1]];
+  poly(base.map(([x,y])=>[x,y,0]),"rgba(216,179,106,.18)",C.grey);
+  for(let i=0;i<base.length;i++){const a=base[i],b=base[(i+1)%base.length];poly([[a[0],a[1],0],[b[0],b[1],0],[b[0],b[1],h],[a[0],a[1],h]],"rgba(216,179,106,.22)","rgba(150,120,60,.55)")}
+  poly(base.map(([x,y])=>[x,y,h]),"rgba(216,179,106,.45)","rgba(150,120,60,.8)");
+  // tranche
+  let area=0;
+  if(ax==="x"){const [a,b]=u>=0&&u<=s.xm?s.yr(u):[0,0];if(b>a){poly([[u,a,0],[u,b,0],[u,b,h],[u,a,h]],"rgba(217,130,43,.75)",C.orange,2);area=(b-a)*h}
+    else{const q=pr(u,0,0),q2=pr(u,s.ym,0);ctx.setLineDash([5,4]);ctx.strokeStyle=C.orange;ctx.beginPath();ctx.moveTo(...q);ctx.lineTo(...q2);ctx.stroke();ctx.setLineDash([])}}
+  else{const [a,b]=u>=0&&u<=s.ym?s.xr(u):[0,0];if(b>a){poly([[a,u,0],[b,u,0],[b,u,h],[a,u,h]],"rgba(217,130,43,.75)",C.orange,2);area=(b-a)*h}
+    else{const q=pr(0,u,0),q2=pr(s.xm,u,0);ctx.setLineDash([5,4]);ctx.strokeStyle=C.orange;ctx.beginPath();ctx.moveTo(...q);ctx.lineTo(...q2);ctx.stroke();ctx.setLineDash([])}}
+  const v=ax==="x"?"x":"y",o=ax==="x"?"y":"x";
+  $("cap3").innerHTML=`Plan ${v} = ${fr(u,2)} : la tranche orange a une aire <b>${fr(area,3)}</b> = p<sub>${v.toUpperCase()}</sub>(${fr(u,2)}).`;
+  // marginale
+  const m=ax==="x"?s.xm:s.ym,pm=ax==="x"?s.pX:s.pY;
+  const M=plot($("cm"),190,{x0:-.25,x1:m+.25,y0:0,y1:2.3,xt:[0,...Array.from({length:m},(_,i)=>i+1)],yt:[.5,1,2],xl:v,yl:`p${v==="x"?"X":"Y"}`,pad:{l:34}});
+  M.curve(pm,-.25,m+.25,"#c9c3b8",1.5,[4,4],800);M.curve(pm,-.25,u,C.ink,2.4,null,800);M.dot(u,pm(u),C.orange,5);
+  $("capm").innerHTML=`Marginale p<sub>${v.toUpperCase()}</sub> : aire de chaque tranche.`;
+  // conditionnelle
+  const m2=ax==="x"?s.ym:s.xm,[a,b]=ax==="x"?(u>=0&&u<=s.xm?s.yr(u):[0,0]):(u>=0&&u<=s.ym?s.xr(u):[0,0]);
+  const pc=w=>area>0&&w>=a&&w<=b?h/area:0,po=ax==="x"?s.pY:s.pX;
+  const Cc=plot($("cc"),190,{x0:-.25,x1:m2+.25,y0:0,y1:Math.max(2.3,area>0?h/area*1.15:0),xt:[0,...Array.from({length:m2},(_,i)=>i+1)],yt:[.5,1,2],xl:o,pad:{l:34}});
+  Cc.curve(po,-.25,m2+.25,C.blue,1.6,[5,4],800);
+  if(area>0){Cc.fill(pc,-.25,m2+.25,"rgba(217,130,43,.35)",800);Cc.curve(pc,-.25,m2+.25,C.orange,2.4,null,800)}
+  else Cc.label(`${v} = ${fr(u,2)} impossible`,m2/2,1.2,C.red);
+  $("capc").innerHTML=`Tranche ÷ son aire = loi de ${o.toUpperCase()} sachant ${v.toUpperCase()} = ${fr(u,2)} (orange) ; pointillé bleu : marginale p<sub>${o.toUpperCase()}</sub>.`;
+  let t=s.t+" ";
+  if(area===0)t+=`Ici ${v} = ${fr(u,2)} est <b><u>impossible</u></b> : pas de tranche, on ne peut pas conditionner (on diviserait par 0) — c'est le piège du corrigé 2023.`;
+  else if(k==="blk")t+=`Toutes les tranches ont la <b><u>même forme</u></b> : une fois normalisée, la conditionnelle est égale à la marginale (orange = pointillé bleu) pour toute valeur possible → <b><u>X et Y indépendantes</u></b>, p<sub>XY</sub> = p<sub>X</sub> p<sub>Y</sub>.`;
+  else t+=`La tranche rétrécit quand ${v} augmente : la conditionnelle (uniforme sur [0, ${fr(b,2)}]) <b><u>change avec ${v}</u></b> et diffère de la marginale → <b><u>X et Y dépendantes</u></b>. Les marginales valent toutes deux 2(1 − t) : décroissance linéaire, pente −2.`;
+  $("txt").innerHTML=t;$("uv").textContent=fr(u,2);$("sll").textContent=`Position de la tranche ${v}₀`;
+}
+const stop=sweep(us,$("sw"),draw,7000);
+tabs(x=>{k=x;setRange();draw()});
+const vb=[$("vx"),$("vy")];vb.forEach(b=>b.onclick=()=>{ax=b===$("vx")?"x":"y";vb.forEach(z=>z.classList.toggle("on",z===b));setRange();draw()});
+us.oninput=draw;addEventListener("resize",draw);us.value=.4;setRange();draw();
+</script>
+</body>
+</html>

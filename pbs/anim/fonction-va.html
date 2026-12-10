@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fonction d'une variable aléatoire : Z = g(X) — animation</title>
+<style>
+  :root{--bg:#fbfaf8;--card:#fff;--ink:#2b2a28;--muted:#7a7670;--line:#d9d4cb;
+    --red:#fbe4e4;--red-ink:#a33a3a;--orange:#fbecdd;--yellow:#fbf3db;--yellow-ink:#8a6d1a;
+    --green:#e6f2ea;--green-ink:#2f6b45;--blue:#3d6fa8;--grey:#efede9}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.45}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 24px}
+  .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  h1{font-size:19px;margin:0 8px 0 0;background:var(--red);padding:2px 8px;border-radius:4px}
+  .tab{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 12px;cursor:pointer}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stage{background:var(--card);border:1px solid #e7e3dc;border-radius:8px;padding:8px 6px}
+  canvas{display:block;width:100%}
+  .cap{font-size:13px;color:var(--muted);margin:2px 8px 0}
+  .panel{background:var(--card);border:1px solid #e7e3dc;border-radius:8px;padding:12px 14px;margin-top:10px;min-height:70px}
+  .panel .n{font-size:13px;color:var(--muted)}
+  .panel p{margin:4px 0 0}
+  .key{background:var(--orange);padding:0 4px;border-radius:3px}
+  .ctrl{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .btn{font:inherit;font-weight:600;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+  .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.35;cursor:default}
+  .dots{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .dots span{width:8px;height:8px;border-radius:50%;background:#ddd7ce}
+  .dots span.on{background:var(--ink)}
+  .sl{display:grid;grid-template-columns:minmax(120px,190px) 1fr 74px;gap:10px;align-items:center;font-size:14px;margin:8px 4px}
+  input[type=range]{width:100%;accent-color:#2b2a28}
+  .val{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+  .res{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .res>div{flex:1;min-width:150px;background:#fff;border:1px solid #e7e3dc;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--muted)}
+  .res b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .chk{font-size:14px;display:flex;gap:6px;align-items:center;margin:6px 4px}
+  .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 8px 0}
+  .lg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+  <h1>Z = g(X) : g déplace chaque grain</h1>
+  <button class="tab on" data-s="abs">Y = |X| (2026)</button>
+  <button class="tab" data-s="sq">Y = X², X ~ U[−1, 1] (TD6)</button>
+  <button class="tab" data-s="lin">Z = 2X + 1 (linéaire)</button>
+</div>
+<div class="stage">
+  <canvas id="cv"></canvas>
+  <div class="lg"><span><i style="background:#d8b36a"></i>tirages de X (en haut) puis de g(X) (en bas)</span><span><i style="background:#2b2a28;height:3px"></i>densités théoriques</span></div>
+</div>
+<div class="ctrl"><button class="btn" id="go">Envoyer 1500 tirages</button><button class="btn light" id="clr">Vider</button></div>
+<div class="panel"><p id="txt"></p></div>
+</div>
+<script>
+const C={ink:"#2b2a28",muted:"#7a7670",line:"#d9d4cb",grid:"#eeeae3",red:"#a33a3a",redbg:"rgba(163,58,58,.18)",
+  orange:"#d9822b",orangebg:"rgba(217,130,43,.22)",yellow:"#8a6d1a",green:"#2f6b45",greenbg:"rgba(47,107,69,.22)",
+  blue:"#3d6fa8",bluebg:"rgba(61,111,168,.20)",sand:"#d8b36a",sandbg:"rgba(216,179,106,.55)",grey:"#b8b2a8"};
+const $=id=>document.getElementById(id);
+function fr(v,d=3){if(v===Infinity)return"∞";if(!isFinite(v))return"–";let s=String(+(+v).toFixed(d));if(s==="-0")s="0";return s.replace(".",",").replace("-","−")}
+function ease(k){return k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2}
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y}
+const Phi=x=>.5*(1+erf(x/Math.SQRT2));
+const Qf=x=>1-Phi(x);
+const gauss=(x,m,s)=>Math.exp(-.5*((x-m)/s)**2)/(s*Math.sqrt(2*Math.PI));
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function integ(f,a,b,n=400){if(b<=a)return 0;const h=(b-a)/n;let s=f(a)+f(b);for(let i=1;i<n;i++)s+=f(a+i*h)*(i%2?4:2);return s*h/3}
+
+/* Repère 2D sur un canvas. o = {x0,x1,y0,y1,xt,yt,xl,yl,pad} ; xt/yt = [valeur] ou [valeur,"étiquette"] */
+function plot(cv,H,o){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth||600;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+"px";
+  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const p=Object.assign({l:46,r:16,t:16,b:30},o.pad||{});
+  const X=x=>p.l+(x-o.x0)/(o.x1-o.x0)*(W-p.l-p.r);
+  const Y=y=>H-p.b-(y-o.y0)/(o.y1-o.y0)*(H-p.t-p.b);
+  const yb=Y(Math.max(o.y0,Math.min(o.y1,0)));
+  ctx.font="12px Georgia";ctx.lineWidth=1;
+  (o.yt||[]).forEach(t=>{const [v,l]=Array.isArray(t)?t:[t,fr(t)];ctx.strokeStyle=C.grid;ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(W-p.r,Y(v));ctx.stroke();
+    ctx.fillStyle=C.muted;ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(l,p.l-6,Y(v))});
+  ctx.strokeStyle=C.muted;ctx.beginPath();ctx.moveTo(p.l,yb);ctx.lineTo(W-p.r,yb);ctx.stroke();
+  if(o.yaxis!==false){const xa=(o.x0<=0&&o.x1>=0)?X(0):p.l;ctx.beginPath();ctx.moveTo(xa,p.t);ctx.lineTo(xa,H-p.b);ctx.stroke()}
+  (o.xt||[]).forEach(t=>{const [v,l]=Array.isArray(t)?t:[t,fr(t)];ctx.strokeStyle=C.muted;ctx.beginPath();ctx.moveTo(X(v),yb-3);ctx.lineTo(X(v),yb+3);ctx.stroke();
+    ctx.fillStyle=C.muted;ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(l,X(v),yb+6)});
+  if(o.xl){ctx.fillStyle=C.muted;ctx.textAlign="right";ctx.textBaseline="bottom";ctx.fillText(o.xl,W-p.r,yb-4)}
+  if(o.yl){ctx.fillStyle=C.muted;ctx.textAlign="left";ctx.textBaseline="top";ctx.fillText(o.yl,((o.x0<=0&&o.x1>=0)?X(0):p.l)+6,p.t-2)}
+  const P={ctx,X,Y,W,H,p,o,
+    curve(f,a,b,col=C.ink,lw=2,dash=null,n=400){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;if(dash)ctx.setLineDash(dash);ctx.beginPath();
+      for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,y=f(x);const py=Y(Math.min(o.y1*1.05,y));i?ctx.lineTo(X(x),py):ctx.moveTo(X(x),py)}ctx.stroke();ctx.restore()},
+    fill(f,a,b,col=C.bluebg,n=300){if(b<=a)return;ctx.save();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(X(a),yb);
+      for(let i=0;i<=n;i++){const x=a+(b-a)*i/n;ctx.lineTo(X(x),Y(Math.min(o.y1*1.05,f(x))))}ctx.lineTo(X(b),yb);ctx.closePath();ctx.fill();ctx.restore()},
+    line(x1,y1,x2,y2,col=C.ink,lw=1.5,dash=null){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;if(dash)ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(X(x1),Y(y1));ctx.lineTo(X(x2),Y(y2));ctx.stroke();ctx.restore()},
+    vline(x,col=C.ink,dash=[5,4],lw=1.5){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(X(x),p.t);ctx.lineTo(X(x),H-p.b);ctx.stroke();ctx.restore()},
+    rect(x1,y1,x2,y2,col){ctx.fillStyle=col;ctx.fillRect(X(x1),Y(y2),X(x2)-X(x1),Y(y1)-Y(y2))},
+    dot(x,y,col=C.ink,r=5){ctx.fillStyle=col;ctx.beginPath();ctx.arc(X(x),Y(y),r,0,7);ctx.fill()},
+    poly(pts,fillCol,strokeCol,lw=1.5){ctx.save();ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.closePath();
+      if(fillCol){ctx.fillStyle=fillCol;ctx.fill()}if(strokeCol){ctx.strokeStyle=strokeCol;ctx.lineWidth=lw;ctx.stroke()}ctx.restore()},
+    text(s,x,y,col=C.ink,align="center",size=13,base="bottom",bold=false){ctx.save();ctx.font=(bold?"bold ":"")+size+"px Georgia";ctx.fillStyle=col;ctx.textAlign=align;ctx.textBaseline=base;ctx.fillText(s,X(x),Y(y));ctx.restore()},
+    label(s,x,y,col=C.ink,align="center",size=13){ctx.save();ctx.font=size+"px Georgia";const w=ctx.measureText(s).width+10;let px=X(x);
+      if(align==="left")px+=w/2;if(align==="right")px-=w/2;ctx.fillStyle="rgba(255,255,255,.88)";ctx.fillRect(px-w/2,Y(y)-size-4,w,size+6);
+      ctx.fillStyle=col;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText(s,px,Y(y));ctx.restore()}
+  };
+  return P;
+}
+
+/* Lecteur pas à pas (même logique que les animations NRP). render(i, e) avec e de 0 à 1. */
+const PLAYER_HTML='<div class="panel"><div class="n" id="num"></div><p id="txt"></p></div><div class="ctrl"><button class="btn light" id="prev">←</button><button class="btn" id="play">Lecture</button><button class="btn light" id="next">→</button><button class="btn light" id="restart">Recommencer</button></div><div class="dots" id="dots"></div>';
+function player(steps,render){
+  let i=0,playing=false,timer=null,raf=null,run=0;
+  const txt=k=>typeof steps[k].t==="function"?steps[k].t():steps[k].t;
+  function show(anim=true){
+    run++;const id=run;cancelAnimationFrame(raf);clearTimeout(timer);
+    $("num").textContent=`Étape ${i+1} / ${steps.length}`;$("txt").innerHTML=txt(i);
+    $("prev").disabled=i===0;$("next").disabled=i===steps.length-1;
+    $("dots").innerHTML=steps.map((_,k)=>`<span class="${k<=i?"on":""}"></span>`).join("");
+    const dur=anim?(steps[i].ms||900):0,t0=performance.now();
+    const f=t=>{if(id!==run)return;const k=dur?Math.min(1,(t-t0)/dur):1;render(i,ease(k));
+      if(k<1)raf=requestAnimationFrame(f);
+      else if(playing){if(i<steps.length-1)timer=setTimeout(()=>{i++;show()},steps[i].wait||3200);else setPlay(false)}};
+    raf=requestAnimationFrame(f);
+  }
+  function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture";if(p){if(i>=steps.length-1)i=0;show()}else clearTimeout(timer)}
+  $("play").onclick=()=>setPlay(!playing);
+  $("next").onclick=()=>{setPlay(false);if(i<steps.length-1){i++;show()}};
+  $("prev").onclick=()=>{setPlay(false);if(i>0){i--;show()}};
+  $("restart").onclick=()=>{setPlay(false);i=0;show()};
+  addEventListener("resize",()=>render(i,1));
+  show();
+  return{redraw(){$("txt").innerHTML=txt(i);render(i,1)},reset(){setPlay(false);i=0;show()},get i(){return i}};
+}
+
+/* Balayage automatique d'un slider */
+function sweep(sl,btn,cb,ms=6000){let raf=null,on=false;
+  const stop=()=>{on=false;cancelAnimationFrame(raf);btn.textContent="Balayer"};
+  btn.onclick=()=>{if(on)return stop();on=true;btn.textContent="Stop";const a=+sl.min,b=+sl.max,t0=performance.now();
+    const f=t=>{if(!on)return;const k=Math.min(1,(t-t0)/ms);sl.value=a+(b-a)*k;cb();if(k<1)raf=requestAnimationFrame(f);else stop()};raf=requestAnimationFrame(f)};
+  sl.addEventListener("pointerdown",stop);return stop;}
+function tabs(cb){document.querySelectorAll(".top .tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".top .tab").forEach(x=>x.classList.toggle("on",x===b));cb(b.dataset.s)})}
+
+const tri=x=>Math.max(0,1-Math.abs(x));
+const G={
+  abs:{x0:-1.25,x1:1.25,g:x=>Math.abs(x),pX:tri,pZ:z=>z>=0&&z<=1?2*(1-z):0,s:()=>Math.random()+Math.random()-1,yX:1.2,yZ:2.3,zl:"y",
+    t:"X a la densité en triangle. La valeur absolue <b><u>replie</u></b> la partie négative sur la partie positive : le grain tombé en −0,3 atterrit en 0,3. Le sable des deux côtés s'empile → <b><u>p<sub>Y</sub>(y) = 2 p<sub>X</sub>(y)</u></b> sur [0, 1], 0 ailleurs."},
+  sq:{x0:-1.25,x1:1.25,g:x=>x*x,pX:x=>Math.abs(x)<=1?.5:0,pZ:z=>z>0&&z<=1?1/(2*Math.sqrt(z)):0,s:()=>2*Math.random()-1,yX:.8,yZ:4,zl:"y",
+    t:"X uniforme sur [−1, 1]. Le carré replie aussi, mais en plus il <b><u>écrase les petites valeurs vers 0</u></b> (0,1² = 0,01) et étire les grandes. Le sable s'accumule près de 0 → <b><u>p<sub>Y</sub>(y) = 1/(2√y)</u></b> qui explose en 0. La loi n'est plus uniforme : g non linéaire → la loi change."},
+  lin:{x0:-1.6,x1:3.6,g:x=>2*x+1,pX:tri,pZ:z=>.5*tri((z-1)/2),s:()=>Math.random()+Math.random()-1,yX:1.2,yZ:1.2,zl:"z",
+    t:"g linéaire : on <b><u>décale</u></b> (+1) et on <b><u>étire</u></b> (×2). La forme reste un triangle, deux fois plus large donc deux fois moins haute pour garder une aire 1 : <b><u>p<sub>Z</sub>(z) = ½ p<sub>X</sub>((z − 1)/2)</u></b>. Même loi, autres paramètres (normale → normale)."}
+};
+let k="abs",gr=[],hX=[],hZ=[],raf=null,todo=0;const NB=60;
+const cv=$("cv");
+function reset(){gr=[];hX=new Array(NB).fill(0);hZ=new Array(NB).fill(0);todo=0;draw()}
+function draw(){
+  const g=G[k],dpr=window.devicePixelRatio||1,W=cv.clientWidth||600,H=420;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";
+  const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  const pl=46,pr=16,X=x=>pl+(x-g.x0)/(g.x1-g.x0)*(W-pl-pr);
+  const top={y0:20,y1:150},bot={y0:270,y1:400},bw=(g.x1-g.x0)/NB;
+  const n=Math.max(1,hX.reduce((a,b)=>a+b,0));
+  function panel(b,f,ym,hist,lab,nm){
+    const Yp=y=>b.y1-y/ym*(b.y1-b.y0);
+    ctx.strokeStyle=C.muted;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pl,b.y1);ctx.lineTo(W-pr,b.y1);ctx.stroke();
+    ctx.fillStyle=C.sand;hist.forEach((c,i)=>{if(!c)return;const h=c/(n*bw);const x=g.x0+i*bw;ctx.fillRect(X(x),Yp(Math.min(h,ym)),X(x+bw)-X(x)-.5,b.y1-Yp(Math.min(h,ym)))});
+    ctx.strokeStyle=C.ink;ctx.lineWidth=2.2;ctx.beginPath();for(let i=0;i<=600;i++){const x=g.x0+(g.x1-g.x0)*i/600,y=Math.min(f(x),ym);i?ctx.lineTo(X(x),Yp(y)):ctx.moveTo(X(x),Yp(y))}ctx.stroke();
+    ctx.font="12px Georgia";ctx.fillStyle=C.muted;ctx.textAlign="center";ctx.textBaseline="top";
+    for(let t=Math.ceil(g.x0);t<=g.x1;t++){ctx.fillText(fr(t),X(t),b.y1+4);ctx.beginPath();ctx.moveTo(X(t),b.y1-3);ctx.lineTo(X(t),b.y1+3);ctx.stroke()}
+    ctx.textAlign="left";ctx.fillStyle=C.ink;ctx.font="bold 13px Georgia";ctx.fillText(nm,pl,b.y0-14);
+    ctx.textAlign="right";ctx.fillStyle=C.muted;ctx.font="12px Georgia";ctx.fillText(lab,W-pr,b.y1-16);
+  }
+  panel(top,g.pX,g.yX,hX,"x","densité de X");
+  panel(bot,g.pZ,g.yZ,hZ,g.zl,k==="lin"?"densité de Z = g(X)":"densité de Y = g(X)");
+  ctx.fillStyle=C.muted;ctx.font="italic 13px Georgia";ctx.textAlign="left";ctx.fillText("g",pl,(top.y1+bot.y0)/2);
+  gr.forEach(p=>{const e=ease(Math.min(1,p.t));const x=p.x+(g.g(p.x)-p.x)*e;const y=top.y1+(bot.y1-6-top.y1)*e;
+    ctx.strokeStyle="rgba(180,138,60,.25)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(p.x),top.y1);ctx.lineTo(X(x),y);ctx.stroke();
+    ctx.fillStyle="#b48a3c";ctx.beginPath();ctx.arc(X(x),y,2.4,0,7);ctx.fill()});
+}
+function tick(){
+  const g=G[k];const per=Math.min(todo,Math.max(3,Math.round(todo/40)));
+  for(let i=0;i<per;i++){const x=g.s();gr.push({x,t:0});const bi=Math.floor((x-g.x0)/((g.x1-g.x0)/NB));if(bi>=0&&bi<NB)hX[bi]++}
+  todo-=per;
+  gr.forEach(p=>p.t+=.022);
+  gr.filter(p=>p.t>=1).forEach(p=>{const z=g.g(p.x),bi=Math.floor((z-g.x0)/((g.x1-g.x0)/NB));if(bi>=0&&bi<NB)hZ[bi]++});
+  gr=gr.filter(p=>p.t<1);draw();
+  if(gr.length||todo>0)raf=requestAnimationFrame(tick);else raf=null;
+}
+$("go").onclick=()=>{todo+=1500;if(!raf)raf=requestAnimationFrame(tick)};$("clr").onclick=reset;
+tabs(s=>{k=s;$("txt").innerHTML=G[k].t;reset()});addEventListener("resize",draw);
+$("txt").innerHTML=G[k].t;reset();
+</script>
+</body>
+</html>
